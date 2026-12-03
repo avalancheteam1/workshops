@@ -14,6 +14,9 @@ contract HelloReceiver is ITeleporterReceiver {
     uint256 public received;
 
     constructor(bytes32 sourceChain, address sender) {
+        // Catches an empty $C_ID or $SENDER at deploy time, instead of a receiver that trusts nobody.
+        require(sourceChain != bytes32(0), "source chain is zero");
+        require(sender != address(0), "sender is zero");
         trustedSourceChain = sourceChain;
         trustedSender = sender;
     }

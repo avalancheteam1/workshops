@@ -99,12 +99,25 @@ avalanche version 1.9.7
 
 Add the `export PATH` line to your `~/.zshrc` or `~/.bashrc` so it survives a new terminal.
 
+On macOS, the installer also adds two tab-completion lines to `~/.zshrc`. If opening a terminal then prints `command not found: compinit`, zsh hasn't loaded that command. It's harmless, and this one-line fix clears it:
+
+```sh
+sed -i '' 's|^rm -f ~/.zcompdump; compinit|autoload -Uz compinit; rm -f ~/.zcompdump; compinit|' ~/.zshrc
+```
+
 Be aware: since December 2025 avalanche-cli is in maintenance mode. It still works and it's the one tool that sets up a local L1 with ICM and a relayer in a single command, which is why this workshop uses it. It gets security fixes only, and its pages were removed from the Avalanche docs in October 2026. If you find an older ICM tutorial that uses `avalanche teleporter msg`, it's out of date.
 
 **Foundry**, if you don't have it from the last workshop:
 
 ```sh
 curl -L https://foundry.paradigm.xyz | bash
+```
+
+The installer puts `foundryup` in `~/.foundry/bin` but does not add that folder to your PATH. Add it yourself (use `~/.bashrc` instead of `~/.zshrc` on Linux and WSL), then install the tools:
+
+```sh
+echo 'export PATH="$PATH:$HOME/.foundry/bin"' >> ~/.zshrc
+source ~/.zshrc
 foundryup
 forge --version
 ```
@@ -173,16 +186,18 @@ Copy the `BlockchainID (HEX)` value. Then print your L1's details:
 avalanche blockchain describe hello
 ```
 
-Copy `BlockchainID (HEX)` and `BlockchainID (CB58)` from this one. Now set them in your terminal:
+Copy `BlockchainID (HEX)` and `RPC Endpoint` from this one. The RPC endpoint points at your L1's own node, usually on port 9654, not at the C-Chain's 9650. Now set them in your terminal:
 
 ```sh
 export PK=0x56289e99c94b6912bfc12adc093c9b51124f0dc54ac7a766b2bc5ccf558d8027   # ewoq, local only
 export MESSENGER=0x253b2784c75e510dD0fF1da844684a1aC0aa5fcf
 export C_RPC=http://127.0.0.1:9650/ext/bc/C/rpc
-export L1_RPC=http://127.0.0.1:9650/ext/bc/<BlockchainID (CB58) of hello>/rpc
+export L1_RPC=<RPC Endpoint of hello>
 export C_ID=<BlockchainID (HEX) of the C-Chain>
 export L1_ID=<BlockchainID (HEX) of hello>
 ```
+
+These variables live only in this terminal window. Open a new tab and they're gone, and commands fail with `a value is required for '--rpc-url'`. Run the whole block again in the new window, plus `SENDER` and `RECEIVER` once you have them in Part 5.
 
 Two kinds of chain ID, and they're easy to mix up. The EVM chain ID (`2468`) is what wallets use to sign transactions. The blockchain ID is a 32-byte ID that the P-Chain gave your chain when it was created. ICM addresses chains by the blockchain ID.
 
@@ -195,12 +210,12 @@ cast code $MESSENGER --rpc-url $L1_RPC | head -c 20; echo
 ```
 
 ```text
-43112
+1337
 2468
 0x6080...
 ```
 
-`43112` is the local C-Chain. The last line is the start of the messenger's bytecode: a long hex string, cut short here. If it prints just `0x`, there is no contract at that address and ICM is not deployed on your L1. Rerun Part 3.
+`1337` is the local C-Chain avalanche-cli starts (the `EVM Chain ID` row of `primary describe`). The last line is the start of the messenger's bytecode: a long hex string, cut short here. If it prints just `0x`, there is no contract at that address and ICM is not deployed on your L1. Rerun Part 3.
 
 The messenger has the same address on every chain. It's deployed with a trick (a one-time transaction signed by a throwaway key) that gives the same address everywhere, so contracts never need a lookup table.
 
@@ -279,18 +294,23 @@ Look at what [HelloSender.sol](../assets/src/HelloSender.sol) filled in:
 **On the C-Chain**, list which contracts wrote logs in your transaction:
 
 ```sh
-cast receipt $TX --rpc-url $C_RPC --json | jq -r '.logs[].address'
+cast receipt $TX --rpc-url $C_RPC --json | jq -r '.logs[].address' | sort -u
 ```
 
-You will see two addresses. `0x253b…5fcf` is the messenger. `0x0200000000000000000000000000000000000005` is the Warp precompile: a contract built into the chain itself, in Go, at a fixed address. Its log is step 1 from Part 1, the message that validators sign. The relayer watches for exactly this log.
+```text
+0x0200000000000000000000000000000000000005
+0x253b2784c75e510dd0ff1da844684a1ac0aa5fcf
+```
+
+Two contracts wrote logs. (Drop the `sort -u` and the messenger may appear twice. On the first message a chain ever sends, the messenger also logs that it has looked up its own blockchain ID. Later messages show it once.) `0x253b…5fcf` is the messenger. `0x0200000000000000000000000000000000000005` is the Warp precompile: a contract built into the chain itself, in Go, at a fixed address. Its log is step 1 from Part 1, the message that validators sign. The relayer watches for exactly this log.
 
 **On your L1**, find the delivery:
 
 ```sh
-cast logs --rpc-url $L1_RPC --from-block 0 --address $MESSENGER "MessageExecuted(bytes32,bytes32)"
+cast logs --rpc-url $L1_RPC --from-block 0 --address $MESSENGER "MessageExecuted(bytes32 indexed,bytes32 indexed)"
 ```
 
-One log comes back. Its `topics` are the event, the message ID, and the source blockchain ID. Compare the last topic with `echo $C_ID`: they match. Copy the `transactionHash` from that log and ask who sent it:
+One log comes back. Under `decoded`, `param0` is the message ID and `param1` is the source blockchain ID. Compare `param1` with `echo $C_ID`: they match. The `indexed` words matter: without them cast still finds the log, but warns that it can't decode it. Copy the `transactionHash` from that log and ask who sent it:
 
 ```sh
 cast tx <transactionHash> from --rpc-url $L1_RPC
@@ -298,11 +318,15 @@ cast tx <transactionHash> from --rpc-url $L1_RPC
 
 That address is not ewoq. It's the relayer's own key, which avalanche-cli created and funded with HELLO for gas. Step 3, delivery, was paid by the relayer.
 
-You can watch the relayer work, too:
+Now read the same delivery from the relayer's side:
 
 ```sh
 avalanche interchain relayer logs --local --last 20
 ```
+
+The four steps from Part 1 are all there, in order: `Unpacked warp message` (it found your log on the C-Chain, with your sender and receiver addresses), `Created signed message` (it collected the validator signatures), `Sending transaction` (from its own `senderAddress`, the one `cast tx` just showed), and `Delivered message to destination chain`. The `txID` matches the `transactionHash` of the `MessageExecuted` log.
+
+You may also see `⚠️ operation failed, retrying... error=not found` right after `Sent transaction`. It's harmless: the relayer asked for the receipt a moment before the block existed, then found it on the next try.
 
 ### Part 8: Try to break it (15 min)
 
@@ -314,7 +338,11 @@ cast send $RECEIVER "receiveTeleporterMessage(bytes32,address,bytes)" \
   --rpc-url $L1_RPC --private-key $PK
 ```
 
-It fails with `only the messenger can deliver`. The arguments are only claims. The one thing a caller can't fake is `msg.sender`.
+```text
+Error: Failed to estimate gas: ... execution reverted: only the messenger can deliver ...
+```
+
+cast tried the call while estimating gas, saw the revert, and never sent the transaction. The arguments are only claims. The one thing a caller can't fake is `msg.sender`.
 
 **2. Send through the messenger, but not from your sender.** This time ewoq calls the messenger on the C-Chain directly, addressed to your receiver. The message goes through real ICM, gets signed and delivered:
 
@@ -343,8 +371,10 @@ The delivery itself did not revert. The messenger marks the message as received 
 
 ```sh
 cast logs --rpc-url $L1_RPC --from-block 0 --address $MESSENGER \
-  "MessageExecutionFailed(bytes32,bytes32,(uint256,address,bytes32,address,uint256,address[],(uint256,address)[],bytes))"
+  "MessageExecutionFailed(bytes32 indexed,bytes32 indexed,(uint256,address,bytes32,address,uint256,address[],(uint256,address)[],bytes))"
 ```
+
+Look at `param2` under `decoded`: it's the whole message. Its second field is `0x8db9…52FC`, ewoq's wallet. The messenger records whoever called it on the C-Chain as the origin sender, and here that was a wallet, not your `HelloSender`. Nobody can fake that field, which is why check 3 works.
 
 This is how ICM works on purpose. A message is delivered once. If the receiver reverts, the message is stored as failed and anyone can retry it later with `retryMessageExecution`. Here a retry would fail again, which is what you want.
 
@@ -352,6 +382,13 @@ This is how ICM works on purpose. A message is delivered once. If the receiver r
 
 ```sh
 avalanche interchain relayer stop --local
+```
+
+```text
+✓ Local AWM Relayer successfully stopped for Local Network
+```
+
+```sh
 cast send $SENDER "sendHello(bytes32,address,string)" $L1_ID $RECEIVER "are you there?" \
   --rpc-url $C_RPC --private-key $PK
 ```
@@ -362,6 +399,13 @@ Start the relayer again and check once more:
 
 ```sh
 avalanche interchain relayer start --local
+cast call $RECEIVER "lastMessage()(string)" --rpc-url $L1_RPC
+```
+
+```text
+✓ Local AWM Relayer successfully started for Local Network
+Logs can be found at ~/.avalanche-cli/runs/LocalNetwork/local-relayer/icm-relayer.log
+"hello from the C-Chain"
 ```
 
 Still the old text. The relayer that avalanche-cli configures starts from the newest block when it boots (its `process-missed-blocks` setting is `false`), so it skipped your message. Send a new one and that one arrives:
