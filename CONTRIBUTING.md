@@ -8,7 +8,8 @@ Copy an existing workshop, change it, open a pull request. No approval needed up
 2. Copy `templates/workshop/meta.yml` and `README.md` (or an existing workshop's) to `workshops/<slug>/<lang>/`. Shared images and code go in `workshops/<slug>/assets/`, beside the language folders, not inside them.
 3. Fill in `meta.yml` and write the README sections. Overview, Prerequisites, Workshop, and Resources are required, in that order. Learning objectives, Exercises, and Next steps are optional; the validator only warns when they are missing.
 4. Run `python3 scripts/validate.py` (needs `pip install pyyaml`). CI runs the same check.
-5. Open a pull request and tick the checklist in the template.
+5. Optional: check your workshop against [REVIEW.md](REVIEW.md), or run the `team1-workshop-review` skill (`.agents/skills/`, read by Claude Code, Codex, Cursor and others) on your branch.
+6. Open a pull request and tick the checklist in the template. An automatic review posts a report as a comment: on open for branches of this repo, for forks once a maintainer adds the `ai-review` label.
 
 Do not edit the top-level `README.md`. It is generated from all `meta.yml` files after each merge and shows title, level, duration, authors, and last-updated date for every workshop. Workshop READMEs are plain Markdown and stay yours.
 
