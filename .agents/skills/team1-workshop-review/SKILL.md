@@ -21,7 +21,7 @@ Checks one workshop PR the way a maintainer would before merging. Authors run it
 
 One pass through every group of the REVIEW.md checklist. No subagents needed: a workshop is one README plus a few assets.
 
-- **Links:** export the changed files to a scratch dir (`git show` each one) and run `scripts/check_links.sh <scratch-dir>` (in this skill's folder). Read the verdicts with REVIEW.md B. For each dead link, find a working replacement and check it.
+- **Links:** export the changed files to a scratch dir (`git show` each one) and run `python3 -I scripts/check_links.py <scratch-dir>` (in this skill's folder; it never contacts local or private addresses). Read the verdicts with REVIEW.md B. For each dead link, find a working replacement and check it.
 - **Facts:** for every claim that surprises you or carries the lesson (trust model, who signs, gas, addresses, versions, dates), check it against the source code at the version in `tested_with` or the official docs. Fetch raw files (`raw.githubusercontent.com/<org>/<repo>/<tag>/<path>`) rather than relying on memory. Name the source in the finding.
 - **Code in `assets/`:** read it against the README: every function, argument, event signature and revert string quoted in the README exists and matches.
 - **Numbers:** grep the workshop for every figure you correct; the same number often appears in README, `meta.yml` and code comments.
