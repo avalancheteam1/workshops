@@ -2,7 +2,8 @@
 """check_links.py <file-or-dir>... - extract and probe every link in the given files.
 
 Output: one line per unique link: "<verdict> <http_code> <url> [note]"
-Verdicts: OK, OK-API (403/405, alive), DEAD, PARKED?, CHECK (unclear), LOCAL (not probed),
+Verdicts: OK, OK-API (403/405, alive), DEAD, DEAD? (proxy could not reach the host), PARKED?,
+CHECK (unclear, verify by hand), LOCAL (not probed),
 INTERNAL (verify in repo), SKIP.
 
 The links come from an untrusted PR and the verdicts end up in a public comment, so local and
@@ -134,6 +135,20 @@ def probe(url):
             url = "https" + url[4:]
             port = 443
             note = "  (probed as https://; the http:// form itself is unverified)"
+        if PROXY and host in ("github.com", "www.github.com", "api.github.com"):
+            # In cloud sessions the session's own GitHub proxy answers github.com inside the tunnel:
+            # 403 for any repo outside the session, existing or not. raw.githubusercontent.com gives real 404s.
+            seg = [p for p in parts.path.split("/") if p]
+            if host != "api.github.com" and len(seg) >= 5 and seg[2] == "blob":
+                url = "https://raw.githubusercontent.com/" + "/".join(seg[:2] + seg[3:])
+                note = f"{note}  (checked as raw.githubusercontent.com)"
+            elif host != "api.github.com" and len(seg) == 2:
+                repo = seg[1].removesuffix(".git")
+                url = f"https://raw.githubusercontent.com/{seg[0]}/{repo}/HEAD/README.md"
+                note = f"{note}  (checked via the repo's README.md; a 404 can also mean no README)"
+            else:
+                return f"CHECK -   {orig}  (github.com is answered by the session's GitHub proxy - verify by hand){note}"
+            host, port = "raw.githubusercontent.com", 443
         ip = None
         try:
             ip = public_ip(host, port)  # also behind a proxy: a name that resolves locally must be public

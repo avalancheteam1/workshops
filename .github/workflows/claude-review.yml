@@ -2,8 +2,9 @@ name: AI review
 
 # Starts the `ai-review` Claude Code scheduled task (a cloud session on a maintainer's Claude plan),
 # which runs the team1-workshop-review skill (rules in REVIEW.md) and posts the report as a PR comment.
-# Same-repo PRs: on open / ready for review. Any PR, forks included: a maintainer adds the `ai-review`
-# label (only triage+ can label); this job removes it again, so the label works like a button.
+# Only PRs that change workshops/. Same-repo PRs: on open / ready for review. Any PR, forks
+# included: a maintainer adds the `ai-review` label (only triage+ can label); this job removes it
+# again, so the label works like a button.
 # A PR opened with the label already set only runs once (the `labeled` event).
 #
 # pull_request_target because fork PRs get no secrets otherwise. Safe here: nothing is checked out or
@@ -13,6 +14,7 @@ name: AI review
 on:
   pull_request_target:
     types: [opened, ready_for_review, labeled]
+    paths: ["workshops/**"] # workshop PRs only; tooling PRs are reviewed by a maintainer
 
 permissions:
   pull-requests: write # remove the trigger label
