@@ -11,6 +11,7 @@ global unicast IPs only, and curl is pinned to the checked IP with --resolve (no
 Run with `python3 -I`.
 """
 import ipaddress
+import os
 import pathlib
 import re
 import socket
@@ -20,6 +21,9 @@ from urllib.parse import urljoin, urlsplit
 
 LINK = re.compile(r'\]\(([^)\s]+)\)|https?://[^\s)"`<>\\\]]+')
 MAX_HOPS = 4
+# Claude Code cloud sessions reach the internet only through an HTTPS proxy and can't resolve public
+# hosts locally. There the proxy decides where connections may go, so we use it and skip DNS + pinning.
+PROXY = any(os.environ.get(k) for k in ("HTTPS_PROXY", "https_proxy", "ALL_PROXY", "all_proxy"))
 
 
 def links(paths):
@@ -59,16 +63,17 @@ def public_ip(host, port):
 def fetch(url, ip, port):
     """One request, no redirects followed by curl. Returns (code, redirect_url, body_bytes).
     --connect-to sends every connection to the checked IP, whatever host curl parses from the URL."""
-    pinned = f"[{ip}]" if ip.version == 6 else str(ip)
+    cmd = ["curl", "-s", "--proto", "=http,https", "--max-time", "12", "--max-filesize", "1000000",
+           "-o", "-", "-w", "\n%{http_code} %{remote_ip} %{redirect_url}", url]
+    if ip is not None:  # direct network: connect only to the checked IP
+        cmd[1:1] = ["--noproxy", "*", "--connect-to", f"::{f'[{ip}]' if ip.version == 6 else ip}:{port}"]
     out = subprocess.run(
-        ["curl", "-s", "--proto", "=http,https", "--max-time", "12", "--max-filesize", "1000000",
-         "--connect-to", f"::{pinned}:{port}", "-o", "-",
-         "-w", "\n%{http_code} %{remote_ip} %{redirect_url}", url],
+        cmd,
         capture_output=True, timeout=20,
     ).stdout
     body, _, meta = out.rpartition(b"\n")
     code, remote, redirect = (meta.decode(errors="ignore").split(" ", 2) + ["", ""])[:3]
-    if remote and ipaddress.ip_address(remote) != ip:
+    if ip is not None and remote and ipaddress.ip_address(remote) != ip:
         return "LOCAL", "", 0
     return code or "000", redirect.strip(), len(body)
 
@@ -95,10 +100,19 @@ def probe(url):
         except ValueError:
             return f"CHECK -   {orig}  (bad port)"
         try:
-            ip = public_ip(host, port)
+            literal = ipaddress.ip_address(host)
+        except ValueError:
+            literal = None
+        tld = host.rsplit(".", 1)[-1]
+        if (literal is not None and not is_public(literal)
+                or literal is None and not re.search(r"[a-z]", tld)  # 2130706433, 0x7f.1: IPs in disguise
+                or tld in ("localhost", "local", "internal", "lan", "home", "corp")):
+            return f"LOCAL -   {orig}  (not probed: local or private address)"
+        try:
+            ip = None if PROXY else public_ip(host, port)
         except LookupError:
             return f"DEAD 000 {orig}  (DNS: no such host - confirm, then find a replacement)"
-        if ip is None:
+        if ip is None and not PROXY:
             return f"LOCAL -   {orig}  (not probed: local or private address)"
         code, redirect, size = fetch(url, ip, port)
         if code == "LOCAL":
@@ -108,6 +122,8 @@ def probe(url):
                 return f"PARKED? {code} {orig}  (redirects to a lander page)"
             url = urljoin(url, redirect)
             continue
+        if code == "000" and PROXY:
+            return f"CHECK 000 {orig}  (no answer through the proxy - blocked by the network policy? verify by hand)"
         if code.startswith("2"):
             if size < 300:
                 return f"PARKED? {code} {orig}  (body {size}B - check for registrar lander)"
@@ -129,8 +145,10 @@ def main():
             print(f"INTERNAL -   {u}  (verify target exists in repo content)")
         elif re.match(r"https?://", u):
             print(probe(u))
-        else:
+        elif re.match(r"[a-z][a-z0-9+.-]*:", u, re.I):  # mailto:, tel:, ...
             print(f"SKIP -   {u}")
+        else:
+            print(f"INTERNAL -   {u}  (relative link or #anchor: verify it resolves in the repo)")
 
 
 if __name__ == "__main__":

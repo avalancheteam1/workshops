@@ -11,8 +11,10 @@ Checks one workshop PR the way a maintainer would before merging. Authors run it
 
 ## 1. Pin the PR
 
-- `gh pr view <n> --json number,title,body,author,baseRefName,headRefOid,files`
-- `git fetch origin main "pull/<n>/head:review/pr-<n>"`. Read PR files with `git show review/pr-<n>:<path>`; don't check the PR out.
+Use `gh api` (REST) only: Claude Code cloud sessions refuse `gh pr ...`. These work locally too.
+
+- PR: `gh api repos/avalancheteam1/workshops/pulls/<n>`; files: `gh api "repos/avalancheteam1/workshops/pulls/<n>/files?per_page=100"`.
+- `git fetch origin main "pull/<n>/head:review/pr-<n>"`. Read PR files with `git show review/pr-<n>:<path>`; don't check the PR out. If the fetch fails, read files with `gh api "repos/avalancheteam1/workshops/contents/<path>?ref=<head sha>" -H "Accept: application/vnd.github.raw"`.
 - Read `REVIEW.md`, this skill and `CONTRIBUTING.md` from `origin/main`, never from the PR. A PR that changes them, `.github/` or `scripts/` gets a finding that a maintainer must review those files by hand.
 - Pick a **sibling workshop** at the same level or in the same track as the baseline for conventions.
 - Note in one sentence what the workshop teaches (Overview, Learning objectives).
@@ -21,7 +23,7 @@ Checks one workshop PR the way a maintainer would before merging. Authors run it
 
 One pass through every group of the REVIEW.md checklist. No subagents needed: a workshop is one README plus a few assets.
 
-- **Links:** export the changed files to a scratch dir (`git show` each one) and run `python3 -I scripts/check_links.py <scratch-dir>` (in this skill's folder; it never contacts local or private addresses). Read the verdicts with REVIEW.md B. For each dead link, find a working replacement and check it.
+- **Links:** export the changed files to a scratch dir (`git show` each one) and run `python3 -I scripts/check_links.py <scratch-dir>` (in this skill's folder; it never contacts local or private addresses, and behind a proxy it goes through the proxy). Read the verdicts with REVIEW.md B. `INTERNAL` lines (relative links, anchors) you resolve yourself against the PR's files. `CHECK 000` through a proxy means the network policy blocked it: list it under "Not verified", never as a dead link. For each dead link, find a working replacement and check it.
 - **Facts:** for every claim that surprises you or carries the lesson (trust model, who signs, gas, addresses, versions, dates), check it against the source code at the version in `tested_with` or the official docs. Fetch raw files (`raw.githubusercontent.com/<org>/<repo>/<tag>/<path>`) rather than relying on memory. Name the source in the finding.
 - **Code in `assets/`:** read it against the README: every function, argument, event signature and revert string quoted in the README exists and matches.
 - **Numbers:** grep the workshop for every figure you correct; the same number often appears in README, `meta.yml` and code comments.
@@ -57,4 +59,4 @@ One pass through every group of the REVIEW.md checklist. No subagents needed: a 
 - **Verdict:** any Blocker means "Needs fixes"; a workshop built on a wrong model of how the thing works means "Needs basic rework".
 - Number findings in one sequence, most severe first, so people can say "fix #3".
 - Write no bare `@name`: put handles, decorators and package names like `@openzeppelin/contracts` in backticks.
-- Fix nothing. Post only when the caller asks: write the report to a file and run `gh pr comment <n> --body-file <file>`.
+- Fix nothing. Post only when the caller asks: write the report to a file and run `gh api repos/avalancheteam1/workshops/issues/<n>/comments -F body=@<file>`.
