@@ -124,7 +124,7 @@ def probe(url):
                 or literal is None and (len(labels) < 2 or not TLD.fullmatch(labels[-1]))
                 or labels[-1] in ("localhost", "local", "internal", "lan", "home", "corp")):
             return f"LOCAL -   {orig}  (not probed: local or private address)"
-        if IP_IN_NAME.search(host):  # 127.0.0.1.nip.io, ec2-3-4-5-6...: can't tell public from private
+        if literal is None and IP_IN_NAME.search(host):  # 127.0.0.1.nip.io, ec2-3-4-5-6...: can't tell public from private
             return f"LOCAL -   {orig}  (not probed: IP address in the host name)"
         if PROXY and parts.scheme == "http":
             # The cloud proxy only tunnels HTTPS (plain http gets its own 405), so probe the https form.
@@ -144,15 +144,15 @@ def probe(url):
         code, connect, redirect, size = fetch(url, None if PROXY else ip, port)
         if code == "LOCAL":
             return f"LOCAL -   {orig}  (not probed: connected to an unexpected address)"
+        if PROXY and connect != "200":  # the status is only the origin's if the tunnel opened
+            if connect in ("502", "503", "504"):
+                return f"DEAD? 000 {orig}  (proxy could not reach the host, CONNECT {connect} - confirm, then find a replacement)"
+            return f"CHECK 000 {orig}  (no tunnel through the proxy, CONNECT {connect or '-'}: blocked by the network policy or no such host - verify by hand)"
         if code.startswith("3") and redirect:
             if "/lander" in redirect:
                 return f"PARKED? {code} {orig}  (redirects to a lander page){note}"
             url = urljoin(url, redirect)
             continue
-        if PROXY and connect != "200":  # the status is only the origin's if the tunnel opened
-            if connect in ("502", "503", "504"):
-                return f"DEAD? 000 {orig}  (proxy could not reach the host, CONNECT {connect} - confirm, then find a replacement)"
-            return f"CHECK 000 {orig}  (no tunnel through the proxy, CONNECT {connect or '-'}: blocked by the network policy or no such host - verify by hand)"
         if code.startswith("2"):
             if size < 300:
                 return f"PARKED? {code} {orig}  (body {size}B - check for registrar lander){note}"
