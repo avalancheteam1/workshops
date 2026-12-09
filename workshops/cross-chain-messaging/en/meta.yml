@@ -10,7 +10,7 @@ duration: 30 minutes
 prerequisites: [getting-started]
 track: interoperability
 order: 1
-last_updated: 2026-11-09
+last_updated: 2026-12-09
 tested_with:
   foundry: 1.9.0
   solidity: 0.8.38

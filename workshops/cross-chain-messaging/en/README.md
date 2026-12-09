@@ -60,6 +60,8 @@ just messenger                 # the Messenger's code, at the same address on bo
 
 Blockchain IDs are minted at deploy time, so they change on every `just l1-reset`.
 
+> **The local network is shared.** avalanche-cli runs one local network per machine user, and every local L1 you have deployed lives on it, including ones from other labs. `l1-stop` and `l1-start` pause and resume all of them, and `l1-reset` deletes all of their state (see [Looking after the chains](#looking-after-the-chains)). Run this workshop in a disposable environment where no other local L1 matters to you, such as a fresh machine user or VM.
+
 ### Part 2: A message, CLI only
 
 ```sh
@@ -108,8 +110,10 @@ The relayer can delay a message or drop it. It can't change it or invent one, be
 ```sh
 just l1-stop                   # pause, keeping state
 just l1-start                  # resume
-just l1-reset                  # throw both chains away and boot fresh ones
+just l1-reset                  # wipe the local network and boot both chains fresh
 ```
+
+All three act on the whole local network, not just these two L1s. `l1-reset` runs `avalanche network clean`, which stops the network and deletes the state of **every** local L1 deployed on it, including ones from other labs. Only run it in a disposable environment where nothing else on the local network matters to you.
 
 ## Resources
 
