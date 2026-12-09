@@ -72,7 +72,8 @@ def public_ip(host, port):
 
 def fetch(url, ip, port):
     """One request, no redirects followed by curl. Returns (code, proxy_connect_code, redirect_url, body_bytes).
-    --connect-to sends every connection to the checked IP, whatever host curl parses from the URL."""
+    ip given (direct mode): --connect-to sends every connection to that checked IP, whatever host curl
+    parses from the URL. ip None (proxy mode): the request goes through PROXY, nothing else."""
     cmd = ["curl", "-s", "--proto", "=http,https", "--max-time", "12", "--max-filesize", "1000000",
            "-o", "-", "-w", "\n%{http_code} %{http_connect} %{remote_ip} %{redirect_url}", url]
     if ip is not None:  # direct network: connect only to the checked IP
@@ -92,6 +93,7 @@ def fetch(url, ip, port):
 
 def probe(url):
     orig = url
+    note = ""
     for _ in range(MAX_HOPS + 1):
         try:
             parts = urlsplit(url)
@@ -120,36 +122,44 @@ def probe(url):
                 # a real name: 2+ labels and an alphabetic TLD. Rejects vm, metadata, 2130706433,
                 # 0x7f000001, 127.0.0.0x1 and other IPs in disguise.
                 or literal is None and (len(labels) < 2 or not TLD.fullmatch(labels[-1]))
-                or labels[-1] in ("localhost", "local", "internal", "lan", "home", "corp")
-                or IP_IN_NAME.search(host)):  # 127.0.0.1.nip.io and friends
+                or labels[-1] in ("localhost", "local", "internal", "lan", "home", "corp")):
             return f"LOCAL -   {orig}  (not probed: local or private address)"
+        if IP_IN_NAME.search(host):  # 127.0.0.1.nip.io, ec2-3-4-5-6...: can't tell public from private
+            return f"LOCAL -   {orig}  (not probed: IP address in the host name)"
+        if PROXY and parts.scheme == "http":
+            # The cloud proxy only tunnels HTTPS (plain http gets its own 405), so probe the https form.
+            if parts.port:
+                return f"CHECK -   {orig}  (http:// with a port can't be probed through the proxy - verify by hand)"
+            url = "https" + url[4:]
+            port = 443
+            note = "  (probed as https://; the http:// form itself is unverified)"
+        ip = None
         try:
             ip = public_ip(host, port)  # also behind a proxy: a name that resolves locally must be public
+            if ip is None:
+                return f"LOCAL -   {orig}  (not probed: local or private address)"
         except LookupError:
-            if not PROXY:
+            if not PROXY:  # behind a proxy local DNS doesn't work: the proxy resolves the name
                 return f"DEAD 000 {orig}  (DNS: no such host - confirm, then find a replacement)"
-            ip = "proxy resolves"
-        if ip is None:
-            return f"LOCAL -   {orig}  (not probed: local or private address)"
         code, connect, redirect, size = fetch(url, None if PROXY else ip, port)
         if code == "LOCAL":
             return f"LOCAL -   {orig}  (not probed: connected to an unexpected address)"
         if code.startswith("3") and redirect:
             if "/lander" in redirect:
-                return f"PARKED? {code} {orig}  (redirects to a lander page)"
+                return f"PARKED? {code} {orig}  (redirects to a lander page){note}"
             url = urljoin(url, redirect)
             continue
-        if code == "000" and PROXY:
+        if PROXY and connect != "200":  # the status is only the origin's if the tunnel opened
             if connect in ("502", "503", "504"):
                 return f"DEAD? 000 {orig}  (proxy could not reach the host, CONNECT {connect} - confirm, then find a replacement)"
-            return f"CHECK 000 {orig}  (proxy refused, CONNECT {connect or '-'} - blocked by the network policy? verify by hand)"
+            return f"CHECK 000 {orig}  (no tunnel through the proxy, CONNECT {connect or '-'}: blocked by the network policy or no such host - verify by hand)"
         if code.startswith("2"):
             if size < 300:
-                return f"PARKED? {code} {orig}  (body {size}B - check for registrar lander)"
-            return f"OK {code} {orig}"
+                return f"PARKED? {code} {orig}  (body {size}B - check for registrar lander){note}"
+            return f"OK {code} {orig}{note}"
         if code in ("403", "405"):
-            return f"OK-API {code} {orig}  (bot-protected or POST-only endpoint - alive)"
-        return f"CHECK {code} {orig}"
+            return f"OK-API {code} {orig}  (bot-protected or POST-only endpoint - alive){note}"
+        return f"CHECK {code} {orig}{note}"
     return f"CHECK 3xx {orig}  (more than {MAX_HOPS} redirects)"
 
 
