@@ -14,6 +14,7 @@
 - [ ] Improvement only: `last_updated` bumped
 - [ ] `python3 scripts/validate.py` passes locally (optional - CI runs it too)
 - [ ] I did not edit the top-level `README.md` (it is generated)
+- [ ] Checked against `REVIEW.md` (optional - the AI review runs it too)
 
 ## Notes
 
