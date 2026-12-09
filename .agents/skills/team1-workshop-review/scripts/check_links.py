@@ -33,33 +33,43 @@ def links(paths):
     return sorted(found)
 
 
+HOSTNAME = re.compile(r"^[a-z0-9-]+(\.[a-z0-9-]+)*$")
+IPV6_OK = ipaddress.ip_network("2000::/3")
+IPV6_EMBEDS_V4 = [ipaddress.ip_network(n) for n in ("2002::/16", "2001::/32", "64:ff9b::/96", "64:ff9b:1::/48")]
+
+
+def is_public(ip):
+    """Global unicast only. IPv6 must be in 2000::/3 and not a 6to4/Teredo/NAT64 wrapper of IPv4."""
+    if ip.version == 6:
+        if ip not in IPV6_OK or any(ip in n for n in IPV6_EMBEDS_V4):
+            return False
+    return ip.is_global and not ip.is_multicast
+
+
 def public_ip(host, port):
-    """The first address of host if ALL its addresses are global unicast, else None."""
+    """The first address of host if ALL its addresses are public, else None."""
     try:
         infos = socket.getaddrinfo(host, port, proto=socket.IPPROTO_TCP)
     except socket.gaierror:
         raise LookupError(host)
-    ips = []
-    for info in infos:
-        ip = ipaddress.ip_address(info[4][0].split("%")[0])
-        if ip.version == 6 and ip.ipv4_mapped:
-            ip = ip.ipv4_mapped
-        if not ip.is_global or ip.is_multicast:
-            return None
-        ips.append(ip)
-    return ips[0] if ips else None
+    ips = [ipaddress.ip_address(info[4][0].split("%")[0]) for info in infos]
+    return ips[0] if ips and all(is_public(ip) for ip in ips) else None
 
 
-def fetch(url, ip, host, port):
-    """One request, no redirects followed by curl. Returns (code, redirect_url, body_bytes)."""
+def fetch(url, ip, port):
+    """One request, no redirects followed by curl. Returns (code, redirect_url, body_bytes).
+    --connect-to sends every connection to the checked IP, whatever host curl parses from the URL."""
     pinned = f"[{ip}]" if ip.version == 6 else str(ip)
     out = subprocess.run(
         ["curl", "-s", "--proto", "=http,https", "--max-time", "12", "--max-filesize", "1000000",
-         "--resolve", f"{host}:{port}:{pinned}", "-o", "-", "-w", "\n%{http_code} %{redirect_url}", url],
+         "--connect-to", f"::{pinned}:{port}", "-o", "-",
+         "-w", "\n%{http_code} %{remote_ip} %{redirect_url}", url],
         capture_output=True, timeout=20,
     ).stdout
     body, _, meta = out.rpartition(b"\n")
-    code, _, redirect = meta.decode(errors="ignore").partition(" ")
+    code, remote, redirect = (meta.decode(errors="ignore").split(" ", 2) + ["", ""])[:3]
+    if remote and ipaddress.ip_address(remote) != ip:
+        return "LOCAL", "", 0
     return code or "000", redirect.strip(), len(body)
 
 
@@ -75,6 +85,11 @@ def probe(url):
         if "@" in parts.netloc:
             return f"LOCAL -   {orig}  (not probed: credentials in URL)"
         host = parts.hostname
+        if not HOSTNAME.match(host):
+            try:
+                ipaddress.ip_address(host)
+            except ValueError:
+                return f"CHECK -   {orig}  (not probed: unusual hostname)"
         try:
             port = parts.port or (443 if parts.scheme == "https" else 80)
         except ValueError:
@@ -85,7 +100,9 @@ def probe(url):
             return f"DEAD 000 {orig}  (DNS: no such host - confirm, then find a replacement)"
         if ip is None:
             return f"LOCAL -   {orig}  (not probed: local or private address)"
-        code, redirect, size = fetch(url, ip, host, port)
+        code, redirect, size = fetch(url, ip, port)
+        if code == "LOCAL":
+            return f"LOCAL -   {orig}  (not probed: connected to an unexpected address)"
         if code.startswith("3") and redirect:
             if "/lander" in redirect:
                 return f"PARKED? {code} {orig}  (redirects to a lander page)"
