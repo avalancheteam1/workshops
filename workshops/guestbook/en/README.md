@@ -22,10 +22,10 @@ packages/guestbook/
 ## Prerequisites
 
 - Completed [Getting Started with Avalanche](../../getting-started/en/README.md): a wallet on Fuji with test AVAX.
-- A **throwaway** wallet funded from the [Fuji faucet](https://go.team1.network/faucet). Never use a wallet that holds real funds in a workshop.
-- [Foundry](https://book.getfoundry.sh) (`forge`, `cast`): `curl -L https://getfoundry.sh/install | bash && foundryup`
+- A **throwaway** wallet funded from the [Fuji faucet](https://go.team1.network/faucet). The faucet gives one claim per account per 24 hours, so if you already claimed today, send it some test AVAX from your Getting Started wallet instead. Never use a wallet that holds real funds in a workshop.
+- [Foundry](https://getfoundry.sh) (`forge`, `cast`): `curl -L https://getfoundry.sh/install | bash`, then open a new terminal and run `foundryup`
 - [Bun](https://bun.com/docs/installation): `curl -fsSL https://bun.sh/install | bash`
-- [just](https://just.systems/man/en/packages.html), the task runner for the contracts: `brew install just`
+- [just](https://just.systems/man/en/packages.html), the task runner for the contracts: `brew install just` on macOS, `apt install just` on Debian 13 or Ubuntu 24.04, or `cargo install just`
 
 ## Workshop
 
@@ -79,19 +79,23 @@ just verify-fuji 0xYourAddress
 
 Verification is deliberately a separate step. Bundling `--verify` into the deploy would let a flaky explorer API fail the recipe after the contract is already on chain.
 
-The contract compiles with Solidity 0.8.36 and `evm_version = "prague"`. It uses no Prague-only features (no EIP-7702, no new precompiles), so the bytecode stays within the opcode set Fuji accepts.
+The repo compiles with Solidity 0.8.36 and `evm_version = "prague"`. The C-Chain runs Cancun. For this contract, `prague` compiles to the same bytecode as `cancun`, so the deployed contract is fine. But `forge test` then simulates a fork Fuji doesn't run, so local gas numbers can differ from Fuji. If you want them to match, set `evm_version = "cancun"` in `foundry.toml`.
 
 ### Part 4: Run the app
 
 ```sh
 cd ../app
-cp .env.local.example .env.local   # set NEXT_PUBLIC_GUESTBOOK_ADDRESS_FUJI to your address
+cp .env.local.example .env.local   # replace the prefilled NEXT_PUBLIC_GUESTBOOK_ADDRESS_FUJI with your address
 bun run dev                        # http://localhost:3000
 ```
 
-Connect a wallet (Core or MetaMask), type a message, and hit **Sign**. The entry lands on the wall once the receipt confirms, in about 1 to 2 seconds on Fuji. Click its transaction link through to [Snowtrace](https://testnet.snowtrace.io).
+The example file comes with the author's contract address. If you keep it, you sign on the author's guestbook, not yours.
 
-The feed has no indexer. It reads `getEntries` directly and watches the `Signed` event for live updates. Transaction links come from a 2000-block `Signed` log scan, because a contract cannot return its own transaction hash. The public Fuji RPC caps `eth_getLogs` at 2048 blocks, so older entries render without a link.
+Connect a wallet (Core or MetaMask), type a message, and hit **Sign**. The entry lands on the wall once the receipt confirms, usually within a few seconds on Fuji. Click its transaction link through to [Snowtrace](https://testnet.snowtrace.io).
+
+The feed has no indexer. It reads `getEntries` directly and watches the `Signed` event for live updates. Transaction links come from a 2000-block `Signed` log scan, because a contract cannot return its own transaction hash. Entries older than that render without a link. The public Fuji RPC now caps `eth_getLogs` at 100 blocks (checked on 2026-12-09), so with it the scan fails and no entry gets a link. The wall itself still works. For links, set `NEXT_PUBLIC_FUJI_RPC_URL` in `.env.local` to an RPC that allows 2000-block log queries, or find your transaction on Snowtrace under your contract address.
+
+**Facilitators:** Since the Helicon upgrade (September 2026, ACP-194), the C-Chain accepts a block first and executes it right after. The receipt appears once the block is executed, so the wall still updates within seconds. The `finalized` block tag now lags `latest` by at least 5 seconds.
 
 ### Part 5: Sign it together
 
@@ -117,13 +121,13 @@ On a fresh anvil the address is `0x5FbDB2315678afecb367f032d93F642f64180aa3`. Pu
 ## Next steps
 
 - Compare this with [Build Your First dApp](../../build-your-first-dapp/en/README.md), which calls a contract from a single HTML page with no framework.
-- Add an indexer once the wall outgrows the 2048-block log window.
+- Add an indexer once the wall outgrows the 2000-block log window.
 
 ## Resources
 
 - [Code repository](https://github.com/ahmedali8/avalancheteam1-builders-brunch-workshops/tree/main/packages/guestbook)
-- [Foundry book](https://book.getfoundry.sh)
-- [wagmi documentation](https://wagmi.sh)
+- [Foundry book](https://getfoundry.sh)
+- [wagmi v2 documentation](https://2.x.wagmi.sh) (the app uses wagmi 2, because RainbowKit 2 requires it; wagmi.sh now documents v3)
 - [RainbowKit documentation](https://rainbowkit.com/docs/introduction)
 - [Snowtrace testnet](https://testnet.snowtrace.io)
 - [Fuji faucet](https://go.team1.network/faucet)

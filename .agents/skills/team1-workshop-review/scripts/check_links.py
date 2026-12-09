@@ -2,7 +2,7 @@
 """check_links.py <file-or-dir>... - extract and probe every link in the given files.
 
 Output: one line per unique link: "<verdict> <http_code> <url> [note]"
-Verdicts: OK, OK-API (403/405, alive), DEAD, DEAD? (proxy could not reach the host), PARKED?,
+Verdicts: OK, OK-API (403/405, alive), MOVED? (redirected to another page), DEAD, DEAD? (proxy could not reach the host), PARKED?,
 CHECK (unclear, verify by hand), LOCAL (not probed),
 INTERNAL (verify in repo), SKIP.
 
@@ -24,7 +24,7 @@ import subprocess
 import sys
 from urllib.parse import urljoin, urlsplit
 
-LINK = re.compile(r'\]\(([^)\s]+)\)|https?://[^\s)"`<>\\\]]+')
+LINK = re.compile(r"""\]\(([^)\s]+)\)|https?://[^\s)"'`<>\\\]]+""")
 MAX_HOPS = 4
 # Claude Code cloud sessions reach the internet only through an HTTPS proxy, and their local DNS
 # resolves allowed hosts only. There the proxy decides where connections may go, so we use it and
@@ -82,15 +82,29 @@ def fetch(url, ip, port):
         cmd[1:1] = ["--noproxy", "*", "--connect-to", f"::{f'[{ip}]' if ip.version == 6 else ip}:{port}"]
     else:  # proxy mode: always through the proxy, for every scheme and host
         cmd[1:1] = ["--proxy", PROXY, "--noproxy", ""]
-    out = subprocess.run(
-        cmd,
-        capture_output=True, timeout=20,
-    ).stdout
-    body, _, meta = out.rpartition(b"\n")
+    proc = subprocess.run(cmd, capture_output=True, timeout=20)
+    body, _, meta = proc.stdout.rpartition(b"\n")
     code, connect, remote, redirect = (meta.decode(errors="ignore").split(" ", 3) + ["", "", ""])[:4]
     if ip is not None and remote and ipaddress.ip_address(remote) != ip:
         return "LOCAL", connect, "", 0
-    return code or "000", connect, redirect.strip(), len(body)
+    size = 10**9 if proc.returncode == 63 else len(body)  # 63: bigger than --max-filesize, so a real file
+    return code or "000", connect, redirect.strip(), size
+
+
+def last_segment(u):
+    return urlsplit(u).path.rstrip("/").rsplit("/", 1)[-1].lower().removesuffix(".git")
+
+
+def moved_to(orig, final):
+    """The final URL if a redirect took a deep link to a different page (a parent, the home page or
+    another tool), else None. go.team1.network short links always redirect elsewhere: they're fine."""
+    o = urlsplit(orig)
+    if (final == orig or o.hostname == "go.team1.network" or o.path.strip("/") == ""
+            or urlsplit(final).hostname == "raw.githubusercontent.com"):  # install scripts (getfoundry.sh/install)
+        return None
+    f = urlsplit(final)
+    deeper = f.hostname == o.hostname and f.path.startswith(o.path.rstrip("/") + "/")  # /x -> /x/welcome
+    return None if deeper or last_segment(orig) == last_segment(final) else final
 
 
 def probe(url):
@@ -170,6 +184,9 @@ def probe(url):
             url = urljoin(url, redirect)
             continue
         if code.startswith("2"):
+            moved = moved_to(orig, url)
+            if moved:
+                return f"MOVED? {code} {orig}  (redirects to {moved} - check it is still the page you mean){note}"
             if size < 300:
                 return f"PARKED? {code} {orig}  (body {size}B - check for registrar lander){note}"
             return f"OK {code} {orig}{note}"

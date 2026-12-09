@@ -24,14 +24,20 @@ You write a small Solidity contract - a shared counter: one number anyone can re
 
 ### Part 1: Install Foundry (5 min)
 
-[Foundry](https://www.getfoundry.sh/) is the toolchain you use for the rest of the workshop: `forge` compiles, deploys and verifies, `cast` talks to a chain from the terminal.
+[Foundry](https://getfoundry.sh) is the toolchain you use for the rest of the workshop: `forge` compiles, deploys and verifies, `cast` talks to a chain from the terminal.
 
 ```sh
-curl -L https://getfoundry.sh/install | bash && foundryup
+curl -L https://getfoundry.sh/install | bash
+```
+
+Open a new terminal so your shell picks up `~/.foundry/bin`, then install Foundry:
+
+```sh
+foundryup
 forge --version
 ```
 
-On Windows, run this inside WSL. If `forge` is not found, open a new terminal so your shell picks up `~/.foundry/bin`.
+On Windows, run this inside WSL.
 
 ### Part 2: Write the contract (10 min)
 
@@ -42,12 +48,11 @@ forge init counter && cd counter
 rm -rf src/* test/* script/*
 ```
 
-Pin the compiler before building. Solidity 0.8.30 and newer target Pectra by default, which the Avalanche C-Chain does not support yet, so add this to `foundry.toml`:
+Pin the compiler before building. Solidity 0.8.30 and newer default to Prague or newer, but the Avalanche C-Chain runs Cancun. `forge init` already wrote a `[profile.default]` table into `foundry.toml`. Add these two lines under it:
 
 ```toml
-[profile.default]
 solc = "0.8.28"
-evm_version = "cancun"   # required for Avalanche
+evm_version = "cancun"   # the C-Chain runs Cancun
 ```
 
 Now write `src/Counter.sol` yourself, in three passes. Run `forge build` after each one - a contract that does not compile teaches you more at 5 lines than at 50.
@@ -111,11 +116,11 @@ Create a fresh one:
 cast wallet new
 ```
 
-It prints an address and a private key. The address is public - share it, fund it, paste it anywhere. The private key is the account: anyone holding it controls the funds, so keep it in this terminal and tuse it only for development.
+It prints an address and a private key. The address is public - share it, fund it, paste it anywhere. The private key is the account: anyone holding it controls the funds, so keep it in this terminal and use it only for development.
 
-Import that key into Core so the browser can use the same account: Core → account selector → **Add account** → **Import private key** → paste. The faucet asks you to connect a wallet, and Part 6 needs this account in the browser to sign from the web page.
+Import that key into Core so the browser can use the same account: Core → account selector → **Add account** → **Import private key** → paste. Part 6 needs this account in the browser to sign from the web page.
 
-Then fund it at https://go.team1.network/faucet: select **Fuji (C-Chain)**, connect the imported account, request tokens. Ask the facilitator for a coupon code if the faucet asks for one. Check it arrived:
+Then fund it: in Core, switch to your Getting Started account and send 0.2 AVAX to the new address. The faucet allows one claim per Builder Hub account per 24 hours, so a second claim on the same day fails. Check it arrived:
 
 ```sh
 cast balance <your-address> --rpc-url https://api.avax-test.network/ext/bc/C/rpc --ether
@@ -130,7 +135,7 @@ PRIVATE_KEY=0x...   # the key from cast wallet new
 RPC=https://api.avax-test.network/ext/bc/C/rpc
 ```
 
-Make sure the .env is in .gitignore (by default set by foundry)
+Make sure the .env is in .gitignore (by default set by foundry).
 
 Now deploy:
 
@@ -161,6 +166,7 @@ Snowtrace is powered by Routescan, which verifies through an Etherscan-compatibl
 
 ```sh
 forge verify-contract $COUNTER src/Counter.sol:Counter \
+  --chain 43113 \
   --verifier-url 'https://api.routescan.io/v2/network/testnet/evm/43113/etherscan' \
   --etherscan-api-key verifyContract \
   --compiler-version 0.8.28 --watch
@@ -200,13 +206,12 @@ Have everyone in the room click Increment on the same contract address. The stat
 
 - Move the contract into a Foundry test (`forge test`) before adding more features.
 - Try the same deployment on your own Avalanche L1 in a follow-up workshop.
-- Explore the starter kit linked below for a full-stack setup with a framework.
+- Build a full-stack version with Next.js and wagmi in the [On-chain Guestbook](../../guestbook/en/README.md) workshop.
 
 ## Resources
 
-- [Foundry book](https://book.getfoundry.sh)
+- [Foundry book](https://getfoundry.sh)
 - [ethers.js v6 documentation](https://docs.ethers.org/v6/)
-- [Avalanche starter kit](https://github.com/ava-labs/avalanche-starter-kit)
 - [Snowtrace testnet](https://testnet.snowtrace.io)
 - [Fuji faucet](https://go.team1.network/faucet)
 - [Routescan: verifying with Foundry](https://info.routescan.io/en/articles/11992459-deploying-and-verifying-contracts-foundry)

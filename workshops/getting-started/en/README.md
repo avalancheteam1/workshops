@@ -21,7 +21,7 @@ In this workshop you set up a wallet, get test AVAX from the Fuji testnet faucet
 
 ### Part 1: What is Avalanche? (10 min)
 
-Avalanche is a network of blockchains. The **Primary Network** every validator joins has three chains:
+Avalanche is a network of blockchains. The **Primary Network**, validated by AVAX stakers, has three chains:
 
 | Chain | Purpose | You use it for |
 |---|---|---|
@@ -29,7 +29,7 @@ Avalanche is a network of blockchains. The **Primary Network** every validator j
 | X-Chain | Exchange: fast asset transfers | Rarely, today |
 | C-Chain | Contract: an EVM chain | Almost everything: dApps, tokens, NFTs |
 
-Beyond the Primary Network, anyone can launch their own **Avalanche L1** (formerly called a Subnet) with its own validators, gas token, and rules. The `build-your-first-dapp` workshop stays on the C-Chain. Later workshops cover L1s.
+Beyond the Primary Network, anyone can launch their own **Avalanche L1** (formerly called a Subnet) with its own validators, gas token, and rules. L1 validators only track the P-Chain and pay a P-Chain fee. The `build-your-first-dapp` workshop stays on the C-Chain. Later workshops cover L1s.
 
 Two networks matter for you:
 
@@ -40,7 +40,7 @@ Two networks matter for you:
 
 1. Install the Core browser extension from <https://go.team1.network/core>.
 2. Create a new wallet. Write the recovery phrase on paper. Never type it into a website.
-3. Open Settings → Advanced → enable **Testnet mode**. The balance now shows Fuji.
+3. Click the gear icon (Settings) → turn on **Testnet mode**. The balance now shows Fuji.
 4. Copy your C-Chain address (starts with `0x`).
 
 If you already use MetaMask or another EVM wallet, add Fuji manually instead:
@@ -59,9 +59,11 @@ The Avalanche Builder Hub is where the documentation, the academy courses, and t
 
 ### Part 4: Get test AVAX (5 min)
 
-1. Open the faucet at https://go.team1.network/faucet.
-2. Select **Fuji (C-Chain)**, paste your address, request tokens. Ask the facilitator for a coupon code if the faucet asks for one.
+1. Open the faucet at https://go.team1.network/faucet and sign in.
+2. Connect Core (Testnet mode on). Click **Request tokens** on the Fuji **C-Chain** card. The tokens go to the connected wallet.
 3. Within a minute the balance in Core updates.
+
+The faucet sends 0.5 AVAX, once per account per 24 hours, and only to an address that holds 1 AVAX or less. Later workshops reuse this wallet, so keep it.
 
 ### Part 5: Send a transaction (5 min)
 
@@ -75,6 +77,8 @@ The Avalanche Builder Hub is where the documentation, the academy courses, and t
 5. Click your address. You now see every transaction it was part of. This is public, forever.
 
 Discussion: what does "finality" mean here, and how long did it take?
+
+**Facilitators:** Since the Helicon upgrade (September 2026, ACP-194), the C-Chain accepts a block first and executes it right after. Accepted is final: the block can't be reverted. The receipt appears once the block is executed. In JSON-RPC, `latest` is the last executed block and `finalized` is the last settled block. Settled lags executed by at least 5 seconds, so `finalized` trails `latest` by a few blocks.
 
 ### Part 6: Read the chain without a wallet (10 min)
 
@@ -97,6 +101,8 @@ Try `eth_blockNumber` and `eth_chainId` too. Every dApp frontend you will ever b
 3. **Explorer hunt.** Find the most recent block on Fuji. How many transactions did it contain? How many seconds since the previous block?
 4. **Stretch.** Add Fuji to a second wallet (MetaMask) and import the same recovery phrase. Confirm both wallets show the same address and balance. Then delete that wallet again.
 
+**Facilitators (Exercise 2):** Since Helicon, a transaction pays for at least half its gas limit: gas charged = max(gas used, gas limit / 2). The "gas used" in the receipt and on the explorer is already this charged gas, so the math still matches. A wallet that sets a high gas limit pays for at least half of it.
+
 ## Next steps
 
 - Continue with [Build Your First dApp](../../build-your-first-dapp/en/README.md): deploy a contract to Fuji and call it from a web page.
@@ -109,4 +115,4 @@ Try `eth_blockNumber` and `eth_chainId` too. Every dApp frontend you will ever b
 - [Builder Hub](https://go.team1.network/builderhub)
 - [Fuji faucet](https://go.team1.network/faucet)
 - [Fuji explorer (Snowtrace)](https://testnet.snowtrace.io)
-- [Public RPC endpoints](https://build.avax.network/docs/tooling/rpc-providers)
+- [Public RPC endpoints](https://build.avax.network/integrations#RPC%20Endpoints)

@@ -25,7 +25,7 @@ The material is modular. Use the route that fits your session:
 
 - Completed [Getting Started with Avalanche](../../getting-started/en/README.md), including a Core wallet on Fuji with test AVAX.
 - The event brief: rules, submission format, deadline and judging rubric.
-- A terminal, a text editor, and Foundry installed from the [official guide](https://getfoundry.sh/introduction/getting-started/).
+- A terminal, a text editor, and Foundry installed from the [official guide](https://getfoundry.sh/introduction/installation).
 - A dedicated test wallet. Never use a wallet that holds real funds in a workshop.
 
 ## Workshop
@@ -91,7 +91,7 @@ PoW and PoS mainly describe Sybil resistance and participation. Consensus is not
 
 Avalanche is a network of blockchains for applications and digital assets. The C-Chain runs Ethereum-compatible smart contracts, Avalanche L1s let builders define their own network rules, and AVAX pays transaction fees on the C-Chain. AVAX is the native token, not a stablecoin.
 
-The **Primary Network**, which every validator joins, has three chains:
+The **Primary Network**, validated by AVAX stakers, has three chains:
 
 | Chain | Purpose |
 |---|---|
@@ -99,9 +99,9 @@ The **Primary Network**, which every validator joins, has three chains:
 | X-Chain | Creation and transfer of Avalanche Native Tokens |
 | C-Chain | Solidity contracts and EVM applications — where this workshop builds |
 
-**Snowman** reaches agreement through repeated, stake-weighted sampling: validators verify blocks against the chain's rules, samples query validator preferences, and sufficient repeated agreement leads to acceptance. In the protocol, `k` is the sample size, `alpha` an agreement threshold and `beta` a confidence threshold. Applications should distinguish pending, accepted and failed results. Gossip (propagation) is not consensus (decision), and consensus finality is not the wallet's total response time.
+**Snowman** reaches agreement through repeated, stake-weighted sampling: validators verify blocks against the chain's rules, samples query validator preferences, and sufficient repeated agreement leads to acceptance. In the protocol, `k` is the sample size, `alpha` an agreement threshold and `beta` a confidence threshold. Applications should distinguish pending, accepted and failed results. Since the Helicon upgrade (September 2026), the C-Chain orders a block before executing it: the receipt comes after execution, and the RPC tag `finalized` means settled. Gossip (propagation) is not consensus (decision), and consensus finality is not the wallet's total response time.
 
-**Validators and stake.** On the Primary Network, AVAX stake weights validator sampling, correct participation matters for rewards, and stake is not slashed under current Primary Network rules. Custom Avalanche L1s are different: each defines its own validator policy, membership can be controlled by Validator Manager contracts, and security depends on that L1's own validator set. Do not apply Primary Network staking rules to every L1.
+**Validators and stake.** On the Primary Network, AVAX stake weights validator sampling, correct participation matters for rewards, and stake is not slashed under current Primary Network rules. Custom Avalanche L1s are different: each defines its own validator policy, membership can be controlled by Validator Manager contracts, and security depends on that L1's own validator set. L1 validators do not validate the Primary Network: they only track the P-Chain and pay it a continuous fee. Do not apply Primary Network staking rules to every L1.
 
 ### Part 6: C-Chain or a custom Avalanche L1? (10 min)
 
@@ -172,13 +172,13 @@ Two different things are in play. **Test AVAX** is the gas asset: it pays C-Chai
 | RPC URL | `https://api.avax-test.network/ext/bc/C/rpc` |
 | Chain ID | `43113` |
 | Currency symbol | `AVAX` |
-| Explorer | `https://explorer-test.avax.network/c-chain` |
+| Explorer | `https://build.avax.network/explorer/fuji/c-chain` |
 
 Prepare two test accounts under your own control (sender A and recipient B) before the session. Onboarding screens can change; request AVAX on the correct chain. The optional L1 lab also needs test AVAX on the P-Chain, which is separate from the C-Chain balance. Never put a seed phrase or private key in slides, a repository or a chat.
 
 ### Part 10: Build and test a Counter with Foundry (20 min)
 
-Foundry gives you three tools: **Forge** compiles Solidity, runs unit and fuzz tests, deploys contracts and runs scripts; **Cast** reads RPC state and sends contract calls; **Anvil** runs a local EVM network. Install Foundry from the official instructions and reopen your terminal as the installer indicates.
+Foundry gives you three tools: **Forge** compiles Solidity, runs unit and fuzz tests, deploys contracts and runs scripts; **Cast** reads RPC state and sends contract calls; **Anvil** runs a local EVM network. Install Foundry from the official instructions and reopen your terminal as the installer indicates. Then run `foundryup`.
 
 Create a local project and copy the three companion files:
 
@@ -262,7 +262,7 @@ Then work through the Console flow, keeping the identifiers distinct at every st
 2. **Configure the genesis.** Define the chain name and EVM chain ID, the native token and allocations, gas and fee parameters, allowlists, and any predeployed contracts. EVM chain ID, Blockchain ID and Subnet ID are different identifiers.
 3. **Create the chain.** Review the genesis, VM and Subnet ID, then use Create Chain and inspect the wallet transaction. A confirmed transaction does not mean a node is already running the chain.
 4. **Start a test node.** Select the subnet under Managed Testnet L1 Nodes, create a test node or follow the Docker path, and wait for a healthy node with a responding RPC endpoint. Managed resources can expire.
-5. **Configure validator management.** Review the Validator Manager and the initial validator set, complete the Convert to L1 step, confirm the P-Chain transaction, and initialize the validator set. Conversion is irreversible, so stay on testnet and re-check IDs and validators.
+5. **Configure validator management.** Review the Validator Manager and the initial validator set, complete the Convert to L1 step, confirm the P-Chain transaction, and initialize the validator set. Conversion is irreversible, so stay on testnet and re-check IDs and validators. Each L1 validator pays a continuous fee from its P-Chain balance; when the balance runs out, the validator goes inactive and a single-validator chain stops.
 6. **Connect Core to the right chain.** Add the network and check the RPC URL, EVM chain ID, Blockchain ID, Subnet ID and native token symbol before approving. Do not reuse Fuji's `43113` for a custom L1.
 7. **Reuse the same Solidity project.** Point Foundry at the new RPC:
 
@@ -287,6 +287,7 @@ Same Solidity code, a different RPC, chain ID, gas token and contract address. U
 | Wallet shows no funds | Selected chain and genesis allocation |
 | Conversion incomplete | P-Chain receipt, manager and validator initialization |
 | Read returns no value | Contract address and bytecode on this exact chain |
+| Chain stopped after a few days | Top up the L1 validator balance (Console → L1 Validators → Validator Balance) |
 
 On Fuji, wrong network, missing gas and unimported tokens are the common failures: switch to 43113, check the test AVAX balance, and import the token by its contract address. An empty explorer is not by itself proof of failure — query the RPC and check the code at the address. Keep the outputs of each operation, and do not send a second transaction before checking the state of the first.
 
@@ -303,7 +304,7 @@ On Fuji, wrong network, missing gas and unimported tokens are the common failure
 
 - Build your first browser-connected product with [Build Your First dApp](../../build-your-first-dapp/en/README.md).
 - Continue through [Avalanche Academy](https://go.team1.network/academy).
-- Use the [Builder Console](https://build.avax.network/console/layer-1/create/create-chain) for an L1 testnet experiment.
+- Use the [Builder Console](https://build.avax.network/console/layer-1/create) for an L1 testnet experiment.
 - Turn the event brief into a public README before the team begins the final build session.
 
 ## Resources
@@ -314,5 +315,5 @@ On Fuji, wrong network, missing gas and unimported tokens are the common failure
 - [Avalanche L1 documentation](https://build.avax.network/docs/avalanche-l1s)
 - [Snowman consensus](https://build.avax.network/docs/primary-network/avalanche-consensus)
 - [Solidity documentation](https://docs.soliditylang.org/en/latest/)
-- [Foundry book](https://book.getfoundry.sh)
-- [Fuji explorer](https://explorer-test.avax.network/c-chain)
+- [Foundry book](https://getfoundry.sh)
+- [Fuji explorer](https://build.avax.network/explorer/fuji/c-chain)

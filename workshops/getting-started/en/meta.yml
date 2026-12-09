@@ -10,7 +10,7 @@ duration: 45 minutes
 prerequisites: []
 track: fundamentals
 order: 1
-last_updated: 2026-09-03
+last_updated: 2026-12-09
 tested_with:
   core-wallet: browser extension
 links:

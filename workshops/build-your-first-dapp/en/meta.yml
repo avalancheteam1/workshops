@@ -10,10 +10,8 @@ duration: 1 hour
 prerequisites: [getting-started]
 track: fundamentals
 order: 2
-last_updated: 2026-09-03
+last_updated: 2026-12-09
 tested_with:
   foundry: 1.1.0
   solidity: 0.8.28
   ethers: 6.13.4
-links:
-  code: https://github.com/ava-labs/avalanche-starter-kit

@@ -19,9 +19,9 @@ This is Part 1 of a two-part workshop and runs on a public chain (local anvil, t
 
 - Completed [Getting Started with Avalanche](../../getting-started/en/README.md).
 - Comfortable reading Solidity and running Foundry tests.
-- [Foundry](https://book.getfoundry.sh) (`forge`, `cast`, `anvil`): `curl -L https://getfoundry.sh/install | bash && foundryup`
+- [Foundry](https://getfoundry.sh) (`forge`, `cast`, `anvil`): `curl -L https://getfoundry.sh/install | bash`, then open a new terminal (or `source ~/.bashrc` / `source ~/.zshrc`) and run `foundryup`
 - [Bun](https://bun.com/docs/installation): `curl -fsSL https://bun.sh/install | bash`
-- [just](https://just.systems/man/en/packages.html), the task runner: `brew install just`
+- [just](https://just.systems/man/en/packages.html), the task runner: `brew install just` on macOS, `cargo install just` on Linux or WSL
 - For the optional Fuji part: a **throwaway** wallet funded from the [Fuji faucet](https://go.team1.network/faucet). Never use a wallet that holds real funds in a workshop.
 
 ## Workshop
@@ -38,6 +38,8 @@ just test-attacks              # just the attacks: they pass, meaning they work
 ```
 
 Solidity dependencies are bun-managed: run `bun install`, never `forge install`.
+
+The repo's `foundry.toml` sets `evm_version = "prague"`, but the C-Chain runs Cancun: these two contracts compile to the same bytecode either way, and `cancun` is the target for your own Avalanche projects.
 
 ### Part 2: The naive auction
 
@@ -160,7 +162,7 @@ just peek <auction> <bidder> https://api.avax-test.network/ext/bc/C/rpc
 - [Slides](https://github.com/ahmedali8/avalancheteam1-builders-brunch-workshops/blob/main/packages/sealed-bid-auctions/part1-public-blockchain/builders-brunch-20260923.pdf)
 - [Code repository](https://github.com/ahmedali8/avalancheteam1-builders-brunch-workshops/tree/main/packages/sealed-bid-auctions)
 - [Solidity: layout of state variables in storage](https://docs.soliditylang.org/en/latest/internals/layout_in_storage.html)
-- [Foundry book](https://book.getfoundry.sh)
+- [Foundry book](https://getfoundry.sh)
 - [Snowtrace testnet](https://testnet.snowtrace.io)
 - [Fuji faucet](https://go.team1.network/faucet)
 - [Avalanche documentation](https://go.team1.network/docs)

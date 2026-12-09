@@ -11,13 +11,13 @@ duration: 3 hours + optional L1 lab
 prerequisites: [getting-started]  # slugs of workshops to complete first, e.g. [getting-started]
 track: hackathon               # optional: groups workshops into a learning path
 order: 1                       # optional: position within its level in the index (lower first)
-last_updated: 2026-09-11
+last_updated: 2026-12-09
 tested_with:                   # optional: any tool → version this was last verified against
   foundry: 1.5.1
   solidity: 0.8.24
 links:                         # optional: any key → URL; slides, code, recordings, blog posts live outside this repo
   academy: https://go.team1.network/academy
   builder_hub: https://go.team1.network/italy-builder
-  builder_console: https://build.avax.network/console/layer-1/create/create-chain
+  builder_console: https://build.avax.network/console/layer-1/create
   design_system: https://github.com/avalancheteam1/design-system/releases/tag/v2.1.0
   foundry: https://getfoundry.sh/introduction/getting-started/
