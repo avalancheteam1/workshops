@@ -23,7 +23,12 @@ LINK = re.compile(r'\]\(([^)\s]+)\)|https?://[^\s)"`<>\\\]]+')
 MAX_HOPS = 4
 # Claude Code cloud sessions reach the internet only through an HTTPS proxy and can't resolve public
 # hosts locally. There the proxy decides where connections may go, so we use it and skip DNS + pinning.
-PROXY = any(os.environ.get(k) for k in ("HTTPS_PROXY", "https_proxy", "ALL_PROXY", "all_proxy"))
+# The env is set by the session, not by the PR. Every request (http too, NO_PROXY ignored) then goes
+# through this proxy explicitly, so nothing connects directly without the DNS check and pinning.
+# ponytail: a hostile domain that resolves to a private IP only at the proxy is the proxy's to block.
+PROXY = next((os.environ[k] for k in ("HTTPS_PROXY", "https_proxy", "ALL_PROXY", "all_proxy")
+              if os.environ.get(k)), None)
+IP_IN_NAME = re.compile(r"(^|[.-])(\d{1,3}[.-]){3}\d{1,3}([.-]|$)|(^|\.)(nip\.io|sslip\.io|xip\.io|localtest\.me|lvh\.me)$")
 
 
 def links(paths):
@@ -67,6 +72,8 @@ def fetch(url, ip, port):
            "-o", "-", "-w", "\n%{http_code} %{remote_ip} %{redirect_url}", url]
     if ip is not None:  # direct network: connect only to the checked IP
         cmd[1:1] = ["--noproxy", "*", "--connect-to", f"::{f'[{ip}]' if ip.version == 6 else ip}:{port}"]
+    else:  # proxy mode: always through the proxy, for every scheme and host
+        cmd[1:1] = ["--proxy", PROXY, "--noproxy", ""]
     out = subprocess.run(
         cmd,
         capture_output=True, timeout=20,
@@ -106,15 +113,18 @@ def probe(url):
         tld = host.rsplit(".", 1)[-1]
         if (literal is not None and not is_public(literal)
                 or literal is None and not re.search(r"[a-z]", tld)  # 2130706433, 0x7f.1: IPs in disguise
-                or tld in ("localhost", "local", "internal", "lan", "home", "corp")):
+                or tld in ("localhost", "local", "internal", "lan", "home", "corp")
+                or IP_IN_NAME.search(host)):  # 127.0.0.1.nip.io and friends
             return f"LOCAL -   {orig}  (not probed: local or private address)"
         try:
-            ip = None if PROXY else public_ip(host, port)
+            ip = public_ip(host, port)  # also behind a proxy: a name that resolves locally must be public
         except LookupError:
-            return f"DEAD 000 {orig}  (DNS: no such host - confirm, then find a replacement)"
-        if ip is None and not PROXY:
+            if not PROXY:
+                return f"DEAD 000 {orig}  (DNS: no such host - confirm, then find a replacement)"
+            ip = "proxy resolves"
+        if ip is None:
             return f"LOCAL -   {orig}  (not probed: local or private address)"
-        code, redirect, size = fetch(url, ip, port)
+        code, redirect, size = fetch(url, None if PROXY else ip, port)
         if code == "LOCAL":
             return f"LOCAL -   {orig}  (not probed: connected to an unexpected address)"
         if code.startswith("3") and redirect:
