@@ -5,9 +5,13 @@ Output: one line per unique link: "<verdict> <http_code> <url> [note]"
 Verdicts: OK, OK-API (403/405, alive), DEAD, PARKED?, CHECK (unclear), LOCAL (not probed),
 INTERNAL (verify in repo), SKIP.
 
-The links come from an untrusted PR and the verdicts end up in a public comment, so only public
-addresses are ever contacted: every hop (redirects included) is parsed with urllib, must resolve to
-global unicast IPs only, and curl is pinned to the checked IP with --resolve (no DNS rebinding).
+The links come from an untrusted PR and the verdicts end up in a public comment, so local and
+private addresses are never contacted. Every hop (redirects included) is parsed with urllib; the
+host must be a real name (two or more labels, alphabetic TLD) or a public IP literal.
+- Direct mode (no proxy in the env): the name must resolve to global unicast IPs only, and curl is
+  pinned to the checked IP with --connect-to (no DNS rebinding).
+- Proxy mode (Claude Code cloud sessions): every request goes through the proxy, for every scheme,
+  with NO_PROXY ignored. Names that resolve locally must still be public; the rest the proxy resolves.
 Run with `python3 -I`.
 """
 import ipaddress
@@ -28,6 +32,7 @@ MAX_HOPS = 4
 # ponytail: a hostile domain that resolves to a private IP only at the proxy is the proxy's to block.
 PROXY = next((os.environ[k] for k in ("HTTPS_PROXY", "https_proxy", "ALL_PROXY", "all_proxy")
               if os.environ.get(k)), None)
+TLD = re.compile(r"[a-z]{2,63}|xn--[a-z0-9-]{2,59}")
 IP_IN_NAME = re.compile(r"(^|[.-])(\d{1,3}[.-]){3}\d{1,3}([.-]|$)|(^|\.)(nip\.io|sslip\.io|xip\.io|localtest\.me|lvh\.me)$")
 
 
@@ -66,10 +71,10 @@ def public_ip(host, port):
 
 
 def fetch(url, ip, port):
-    """One request, no redirects followed by curl. Returns (code, redirect_url, body_bytes).
+    """One request, no redirects followed by curl. Returns (code, proxy_connect_code, redirect_url, body_bytes).
     --connect-to sends every connection to the checked IP, whatever host curl parses from the URL."""
     cmd = ["curl", "-s", "--proto", "=http,https", "--max-time", "12", "--max-filesize", "1000000",
-           "-o", "-", "-w", "\n%{http_code} %{remote_ip} %{redirect_url}", url]
+           "-o", "-", "-w", "\n%{http_code} %{http_connect} %{remote_ip} %{redirect_url}", url]
     if ip is not None:  # direct network: connect only to the checked IP
         cmd[1:1] = ["--noproxy", "*", "--connect-to", f"::{f'[{ip}]' if ip.version == 6 else ip}:{port}"]
     else:  # proxy mode: always through the proxy, for every scheme and host
@@ -79,10 +84,10 @@ def fetch(url, ip, port):
         capture_output=True, timeout=20,
     ).stdout
     body, _, meta = out.rpartition(b"\n")
-    code, remote, redirect = (meta.decode(errors="ignore").split(" ", 2) + ["", ""])[:3]
+    code, connect, remote, redirect = (meta.decode(errors="ignore").split(" ", 3) + ["", "", ""])[:4]
     if ip is not None and remote and ipaddress.ip_address(remote) != ip:
-        return "LOCAL", "", 0
-    return code or "000", redirect.strip(), len(body)
+        return "LOCAL", connect, "", 0
+    return code or "000", connect, redirect.strip(), len(body)
 
 
 def probe(url):
@@ -110,10 +115,12 @@ def probe(url):
             literal = ipaddress.ip_address(host)
         except ValueError:
             literal = None
-        tld = host.rsplit(".", 1)[-1]
+        labels = host.split(".")
         if (literal is not None and not is_public(literal)
-                or literal is None and not re.search(r"[a-z]", tld)  # 2130706433, 0x7f.1: IPs in disguise
-                or tld in ("localhost", "local", "internal", "lan", "home", "corp")
+                # a real name: 2+ labels and an alphabetic TLD. Rejects vm, metadata, 2130706433,
+                # 0x7f000001, 127.0.0.0x1 and other IPs in disguise.
+                or literal is None and (len(labels) < 2 or not TLD.fullmatch(labels[-1]))
+                or labels[-1] in ("localhost", "local", "internal", "lan", "home", "corp")
                 or IP_IN_NAME.search(host)):  # 127.0.0.1.nip.io and friends
             return f"LOCAL -   {orig}  (not probed: local or private address)"
         try:
@@ -124,7 +131,7 @@ def probe(url):
             ip = "proxy resolves"
         if ip is None:
             return f"LOCAL -   {orig}  (not probed: local or private address)"
-        code, redirect, size = fetch(url, None if PROXY else ip, port)
+        code, connect, redirect, size = fetch(url, None if PROXY else ip, port)
         if code == "LOCAL":
             return f"LOCAL -   {orig}  (not probed: connected to an unexpected address)"
         if code.startswith("3") and redirect:
@@ -133,7 +140,9 @@ def probe(url):
             url = urljoin(url, redirect)
             continue
         if code == "000" and PROXY:
-            return f"CHECK 000 {orig}  (no answer through the proxy - blocked by the network policy? verify by hand)"
+            if connect in ("502", "503", "504"):
+                return f"DEAD? 000 {orig}  (proxy could not reach the host, CONNECT {connect} - confirm, then find a replacement)"
+            return f"CHECK 000 {orig}  (proxy refused, CONNECT {connect or '-'} - blocked by the network policy? verify by hand)"
         if code.startswith("2"):
             if size < 300:
                 return f"PARKED? {code} {orig}  (body {size}B - check for registrar lander)"
