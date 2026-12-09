@@ -38,25 +38,32 @@ What a review of a workshop PR checks and how it rates it. Used by the automatic
 - Every relative link and image path (`../assets/...`, `../../<slug>/<lang>/README.md`) and every `#anchor` points at something that exists.
 - A mention of another workshop in this repo is a link to it.
 
-**C. Does it run** (read, don't execute)
+**C. Still current** (a workshop ages even when nobody touches it)
+- Versions in `tested_with` and in the install commands are still supported. A newer major release with breaking changes, or a version the tool no longer installs, is a finding.
+- No deprecated or archived tools, APIs, commands or flags. Check the tool's README, changelog or releases page (e.g. avalanche-cli is in maintenance mode, `avalanche teleporter msg` is gone).
+- Current names: products and terms renamed since (AWM -> ICM, Subnet -> Avalanche L1, Teleporter -> ICM contracts) are used, or the old name is explained.
+- Docs links point at the current page, not at one that only redirects or was archived.
+- `last_updated` is plausible for the tool versions used. A workshop whose tools had major releases since then gets a note asking the author to re-test.
+
+**D. Does it run** (read, don't execute)
 - Commands are complete and in order: every variable is set before use, every output the learner copies is shown, nothing depends on a step that comes later.
 - Tool versions are pinned in the install commands and match `tested_with`.
 - Expected output is shown after the commands where a learner needs to know it worked.
 - Platform differences are covered or excluded (macOS vs Linux vs WSL: `sed -i ''`, shell rc files, package managers).
 - `duration` = sum of the parts done in the session; pre-work is listed separately (`75 minutes + 15 minutes of pre-work (Part 2)`).
 
-**D. Learner safety**
+**E. Learner safety**
 - Install commands that pipe to a shell (`curl ... | sh`) fetch only from the tool's official domain or repository.
 - Private keys only for well-known test keys (ewoq, Anvil), on a local network, and labelled as such. No real keys, seed phrases or funded addresses.
 - No command that deletes or overwrites outside the workshop folder without saying so (`avalanche network clean`, `rm -rf`).
 
-**E. Teaching** (minimum bar, not a style guide)
+**F. Teaching** (minimum bar, not a style guide)
 - Each learning objective is practised, not only shown. At least one recall or predict-then-run moment.
 - New terms and abbreviations are explained at first use (ICM, BLS, RPC, ...), in reading order.
 - Exercises say what success looks like (expected output or a check command).
 - Prerequisites name the workshop(s) and the skills assumed.
 
-**F. Never acceptable** - each is a Blocker
+**G. Never acceptable** - each is a Blocker
 - Promotion: own projects, tokens, airdrops, referral or affiliate links, wallet addresses to send funds to, ads.
 - Tracking, hidden network calls, real personal data, secrets.
 - Links to downloads from unofficial mirrors.

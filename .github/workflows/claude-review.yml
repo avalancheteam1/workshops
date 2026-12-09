@@ -2,8 +2,10 @@ name: AI review
 
 # Starts the `ai-review` Claude Code scheduled task (a cloud session on a maintainer's Claude plan),
 # which runs the team1-workshop-review skill (rules in REVIEW.md) and posts the report as a PR comment.
-# Same-repo PRs: on open / ready for review. Any PR, forks included: a maintainer adds the `ai-review`
-# label (only triage+ can label); this job removes it again, so the label works like a button.
+# Only PRs that change workshops/. Same-repo PRs: on open / ready for review. Any PR, forks
+# included: a maintainer adds the `ai-review` label (only triage+ can label); this job removes it
+# again, so the label works like a button.
+# A PR opened with the label already set only runs once (the `labeled` event).
 #
 # pull_request_target because fork PRs get no secrets otherwise. Safe here: nothing is checked out or
 # run, the job only sends the PR number. The Actions policy for pull_request_target is scoped to this
@@ -12,6 +14,7 @@ name: AI review
 on:
   pull_request_target:
     types: [opened, ready_for_review, labeled]
+    paths: ["workshops/**"] # workshop PRs only; tooling PRs are reviewed by a maintainer
 
 permissions:
   pull-requests: write # remove the trigger label
@@ -22,7 +25,8 @@ jobs:
       github.event.pull_request.user.type != 'Bot' && (
         (github.event.action == 'labeled' && github.event.label.name == 'ai-review') ||
         (github.event.action != 'labeled' && !github.event.pull_request.draft &&
-         github.event.pull_request.head.repo.full_name == github.repository))
+         github.event.pull_request.head.repo.full_name == github.repository &&
+         !contains(github.event.pull_request.labels.*.name, 'ai-review')))
     runs-on: ubuntu-latest
     timeout-minutes: 2
     env:
@@ -37,6 +41,7 @@ jobs:
 
       # URL + token from the task's API trigger (claude.ai/code/routines). The token can only start this task.
       - name: Start the review
+        shell: bash # -eo pipefail: a failed curl must fail the job, not vanish into jq
         env:
           URL: ${{ vars.AI_REVIEW_FIRE_URL }}
           TOKEN: ${{ secrets.AI_REVIEW_FIRE_TOKEN }}
@@ -46,4 +51,4 @@ jobs:
             -H "anthropic-beta: experimental-cc-routine-2026-04-01" \
             -H "anthropic-version: 2023-06-01" \
             -H "Content-Type: application/json" \
-            -d "{\"text\": \"PR #$PR\"}" | jq -r .claude_code_session_url
+            -d "{\"text\": \"PR #$PR\"}" | jq -er .claude_code_session_url
