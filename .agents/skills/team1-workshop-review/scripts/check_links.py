@@ -25,8 +25,9 @@ from urllib.parse import urljoin, urlsplit
 
 LINK = re.compile(r'\]\(([^)\s]+)\)|https?://[^\s)"`<>\\\]]+')
 MAX_HOPS = 4
-# Claude Code cloud sessions reach the internet only through an HTTPS proxy and can't resolve public
-# hosts locally. There the proxy decides where connections may go, so we use it and skip DNS + pinning.
+# Claude Code cloud sessions reach the internet only through an HTTPS proxy, and their local DNS
+# resolves allowed hosts only. There the proxy decides where connections may go, so we use it and
+# skip pinning; a name that does resolve locally must still be public.
 # The env is set by the session, not by the PR. Every request (http too, NO_PROXY ignored) then goes
 # through this proxy explicitly, so nothing connects directly without the DNS check and pinning.
 # ponytail: a hostile domain that resolves to a private IP only at the proxy is the proxy's to block.
@@ -139,15 +140,15 @@ def probe(url):
             if ip is None:
                 return f"LOCAL -   {orig}  (not probed: local or private address)"
         except LookupError:
-            if not PROXY:  # behind a proxy local DNS doesn't work: the proxy resolves the name
+            if not PROXY:  # behind a proxy local DNS can't be trusted (it resolves allowed hosts only): the proxy resolves the name
                 return f"DEAD 000 {orig}  (DNS: no such host - confirm, then find a replacement)"
         code, connect, redirect, size = fetch(url, None if PROXY else ip, port)
         if code == "LOCAL":
             return f"LOCAL -   {orig}  (not probed: connected to an unexpected address)"
         if PROXY and connect != "200":  # the status is only the origin's if the tunnel opened
             if connect in ("502", "503", "504"):
-                return f"DEAD? 000 {orig}  (proxy could not reach the host, CONNECT {connect} - confirm, then find a replacement)"
-            return f"CHECK 000 {orig}  (no tunnel through the proxy, CONNECT {connect or '-'}: blocked by the network policy or no such host - verify by hand)"
+                return f"DEAD? 000 {orig}  (proxy could not reach the host, CONNECT {connect} - confirm, then find a replacement){note}"
+            return f"CHECK 000 {orig}  (no tunnel through the proxy, CONNECT {connect or '-'}: blocked by the network policy or no such host - verify by hand){note}"
         if code.startswith("3") and redirect:
             if "/lander" in redirect:
                 return f"PARKED? {code} {orig}  (redirects to a lander page){note}"

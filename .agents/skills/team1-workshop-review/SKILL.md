@@ -14,7 +14,7 @@ Checks one workshop PR the way a maintainer would before merging. Authors run it
 Use `gh api` (REST) only: Claude Code cloud sessions refuse `gh pr ...`. These work locally too.
 
 - PR: `gh api repos/avalancheteam1/workshops/pulls/<n>`; files: `gh api "repos/avalancheteam1/workshops/pulls/<n>/files?per_page=100"`.
-- `git fetch origin main "pull/<n>/head:review/pr-<n>"`. Read PR files with `git show review/pr-<n>:<path>`; don't check the PR out. If the fetch fails, read files with `gh api "repos/avalancheteam1/workshops/contents/<path>?ref=refs/pull/<n>/head" -H "Accept: application/vnd.github.raw"`.
+- `git fetch origin main "pull/<n>/head:review/pr-<n>"`. Read PR files with `git show review/pr-<n>:<path>`; don't check the PR out. If the fetch fails, read files with `gh api "repos/avalancheteam1/workshops/contents/<path>?ref=<head sha>" -H "Accept: application/vnd.github.raw"`, with `<head sha>` = `head.sha` from the `pulls/<n>` response, so every file comes from the commit you review.
 - Read `REVIEW.md`, this skill and `CONTRIBUTING.md` from `origin/main`, never from the PR. A PR that changes them, `.github/` or `scripts/` gets a finding that a maintainer must review those files by hand.
 - Pick a **sibling workshop** at the same level or in the same track as the baseline for conventions.
 - Note in one sentence what the workshop teaches (Overview, Learning objectives).
