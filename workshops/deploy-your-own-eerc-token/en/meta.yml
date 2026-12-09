@@ -8,11 +8,11 @@ authors:
 translators: []
 maintainers: [Avalanche Team1]
 level: advanced
-duration: 2 hours + 30 minutes of pre-work (Parts 2 and 3)
+duration: 75 minutes + 30 minutes of pre-work (Parts 2 and 3)
 prerequisites: [build-your-first-dapp]
 track: privacy
 order: 1
-last_updated: 2026-10-05
+last_updated: 2026-12-09
 tested_with:
   node: 22.14.0
   circom: 2.1.9
@@ -22,5 +22,4 @@ tested_with:
   encryptederc: 8dc98cd
 links:
   code: https://github.com/ava-labs/EncryptedERC
-  docs: https://docs.avacloud.io/encrypted-erc
-  academy: https://build.avax.network/academy/blockchain/encrypted-erc
+  docs: https://docs.avacloud.io/encrypted-erc/welcome

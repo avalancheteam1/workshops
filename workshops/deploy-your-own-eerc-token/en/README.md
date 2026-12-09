@@ -21,7 +21,7 @@ In this workshop you install the eERC toolchain, run its tests, deploy a complet
 - Completed [Build Your First dApp](../../build-your-first-dapp/en/README.md), including a Core wallet with Fuji test AVAX from [Getting Started with Avalanche](../../getting-started/en/README.md).
 - Node.js 22. The repository pins `v22.14.0` in `.nvmrc`. Node 18 and 20 are not supported.
 - Git, a terminal and a text editor.
-- Two dedicated test accounts on Fuji, each with at least 1 test AVAX from the [faucet](https://go.team1.network/faucet). Never use a wallet that holds real funds.
+- Two dedicated test accounts on Fuji. Account 1 needs about 0.5 test AVAX: claim it from the [faucet](https://go.team1.network/faucet) with account 1 connected. The faucet gives 0.5 AVAX per claim and one claim per 24 hours, so send account 2 about 0.05 AVAX from account 1. Never use a wallet that holds real funds.
 - About 4 GB of free disk space. Compiling the circuits is the heaviest step.
 
 You do not need to know zero-knowledge math. The few terms you need are explained where they appear.
@@ -45,7 +45,7 @@ Four words you will see a lot:
 - **Circuit.** A program that describes a rule, such as "this transfer amount is not more than my balance." Written in a language called Circom.
 - **Proof.** A small piece of data that shows you followed the circuit's rule, without revealing your numbers. You create it on your machine.
 - **Verifier.** A contract that checks a proof. Generated from the circuit.
-- **Auditor.** One account whose key can also decrypt every amount. This is how eERC supports compliance. Nothing works until an auditor is set.
+- **Auditor.** One account whose key can also decrypt every amount. This is how eERC supports compliance. You can register without one, but no mint, transfer or burn works until an auditor is set.
 
 What stays public: who sent to whom, and when. What stays private: how much, and every balance.
 
@@ -60,10 +60,11 @@ You should see `v22.x.x`. If the major version is below 22, stop and install Nod
 ```sh
 git clone https://github.com/ava-labs/EncryptedERC.git
 cd EncryptedERC
+git checkout 8dc98cd
 npm install
 ```
 
-This takes a while. `npm install` does more than download packages here: the repository has a `postinstall` step that compiles the Solidity, downloads the Circom 2.1.9 compiler, downloads a Powers of Tau file (shared setup data every zero-knowledge project uses), compiles the five circuits, and generates five verifier contracts. Expect output like:
+This takes a while. `npm install` does more than download packages here: the repository has a `postinstall` step that compiles the Solidity, downloads the Circom 2.1.9 compiler, downloads a Powers of Tau file (shared setup data every Groth16 project on Circom uses), compiles the five circuits, and generates five verifier contracts. Expect output like:
 
 ```text
 Compiled NN Solidity files successfully
@@ -98,7 +99,7 @@ python3 -c "import hashlib; print(hashlib.blake2b(open('$HOME/.zkit/ptau/powers-
 982372c867d229c236091f767e703253249a9b432c1710b4f326306bfa2428a17b06240359606cfe4d580b10a5a1f63fbed499527069c18ae17060472969ae6e
 ```
 
-The hash must match the `hez_final_15` row in the [snarkjs README](https://github.com/iden3/snarkjs#7-prepare-phase-2); it is the same public file every Circom project uses, just hosted by Team1. Original source: circom ([circom.info/powersOfTau28_hez_final_15.ptau](https://circom.info/powersOfTau28_hez_final_15.ptau)). The plugin looks in `~/.zkit/ptau/` first and only downloads when nothing large enough is there.
+The hash must match the `hez_final_15` row in the [snarkjs README](https://github.com/iden3/snarkjs#7-prepare-phase-2); it is the same public file every Groth16 project on Circom uses, just hosted by Team1. Original source: circom ([circom.info/powersOfTau28_hez_final_15.ptau](https://circom.info/powersOfTau28_hez_final_15.ptau)). The plugin looks in `~/.zkit/ptau/` first and only downloads when nothing large enough is there.
 
 ### Part 3: Run the tests (5 min)
 
@@ -137,7 +138,7 @@ networks: {
 },
 ```
 
-**3. The scripts.** Copy the six files from this workshop's [assets/scripts](../assets/scripts/) folder into the `scripts/` folder of your clone, and keep your key file out of git:
+**3. The scripts.** Copy the seven files from this workshop's [assets/scripts](../assets/scripts/) folder into the `scripts/` folder of your clone, and keep your key file out of git:
 
 ```sh
 printf '\n.eerc-keys.json\n' >> .gitignore
@@ -201,7 +202,7 @@ Eight contracts went up:
 | Five verifiers | Each checks one kind of proof |
 | `babyJubJub` | Math library for the curve the encryption uses. Deployed once, shared by the token |
 | `registrar` | Phone book of public keys. One address, one key |
-| `encryptedERC` | The token. Holds encrypted balances and the addresses of the other seven |
+| `encryptedERC` | The token. Holds encrypted balances and the addresses of the registrar and four verifiers. Uses `babyJubJub` as a linked library |
 
 The script deploys the verifiers you generated in Part 2 (`deployVerifiers(deployer, false)`). The repository's own `scripts/deploy-standalone.ts` deploys an older set from `contracts/prod/` that does not match the current circuits, so do not use it here. Your token's name and symbol come from `.env`.
 
@@ -312,18 +313,18 @@ Your token works, with real encryption and real proofs, on a testnet. Before any
 | Audits | The eERC code was audited in March 2025 (reports in the repository's `audit/` folder). The circuits changed since, including security fixes in August 2026. |
 | Key management | Keys here live in a JSON file. Lose it and the balance is gone. |
 | Who can see what | Sender, receiver and timing are public. Only amounts are private. |
+| Verifier bug | hardhat-zkit 0.5.18 fixed a bug in generated verifiers that let malformed proofs pass. The repository pins 0.5.15, so your verifiers have it. The nullifier check only partly covers it. |
 
 ## Next steps
 
-- Take the [eERC Token Standard course](https://build.avax.network/academy/blockchain/encrypted-erc) on Avalanche Academy for the compliance and use-case side.
-- Deploy converter mode, which wraps an existing ERC-20 with the same five circuits: copy `scripts/deploy-converter.ts`, change `deployVerifiers(deployer, true)` to `false`, and run it with `--network fuji`.
+- Read the [eERC documentation on AvaCloud](https://docs.avacloud.io/encrypted-erc/welcome) for the compliance and use-case side.
+- Deploy converter mode, where users deposit an ERC-20 and get encrypted balances, with the same five circuits: copy `scripts/deploy-converter.ts`, change `deployVerifiers(deployer, true)` to `false`, and run it with `--network fuji`. The script deploys a new test ERC-20 next to the token; it does not wrap one you already have. This workshop's scripts only work with standalone mode. A deposit is encrypted with fixed randomness, so a converter balance is not private until the account receives a private transfer.
 - Read the [audit reports](https://github.com/ava-labs/EncryptedERC/tree/main/audit) before using eERC beyond a testnet.
 
 ## Resources
 
 - [EncryptedERC repository](https://github.com/ava-labs/EncryptedERC)
-- [eERC documentation on AvaCloud](https://docs.avacloud.io/encrypted-erc)
-- [eERC Token Standard course, Avalanche Academy](https://build.avax.network/academy/blockchain/encrypted-erc)
+- [eERC documentation on AvaCloud](https://docs.avacloud.io/encrypted-erc/welcome)
 - [hardhat-zkit plugin](https://github.com/dl-solarity/hardhat-zkit)
 - [Circom documentation](https://github.com/iden3/circom/tree/master/mkdocs/docs)
 - [Avalanche documentation](https://go.team1.network/docs)

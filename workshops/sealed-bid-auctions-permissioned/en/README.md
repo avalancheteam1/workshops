@@ -20,10 +20,12 @@ The L1's genesis and the allowlist precompile interface are in [`assets/`](../as
 ## Prerequisites
 
 - Completed [Sealed-bid Auctions on a Public Blockchain](../../sealed-bid-auctions/en/README.md).
-- The Part 1 tools: [Foundry](https://book.getfoundry.sh), [Bun](https://bun.com/docs/installation) and [just](https://just.systems/man/en/packages.html).
-- [avalanche-cli](https://build.avax.network/docs/tooling/avalanche-cli). Tested with 1.9.7, which runs Subnet-EVM v0.8.0 on AvalancheGo v1.14.0.
-- [jq](https://jqlang.org/download/): `brew install jq`
+- The Part 1 tools: [Foundry](https://getfoundry.sh), [Bun](https://bun.com/docs/installation) and [just](https://just.systems/man/en/packages.html).
+- [avalanche-cli](https://github.com/ava-labs/avalanche-cli), pinned to the tested 1.9.7: `curl -sSfL https://raw.githubusercontent.com/ava-labs/avalanche-cli/main/scripts/install.sh | sh -s -- v1.9.7`. It installs into `~/bin`, so add that to your `PATH`.
+- [jq](https://jqlang.org/download/): `brew install jq` on macOS, `sudo apt install jq` on Debian, Ubuntu or WSL
 - `openssl`, for `just salt` (preinstalled on macOS and most Linux distributions).
+
+> **avalanche-cli is in maintenance mode.** Since December 2025 it only gets security patches and critical bug fixes. Its stack is frozen at Subnet-EVM v0.8.0 on AvalancheGo v1.14.0, from before the Helicon upgrade. Subnet-EVM now ships inside AvalancheGo, and the allowlist precompiles this lab uses are unchanged there.
 
 ## Workshop
 
@@ -50,7 +52,7 @@ There are four people in this story. They are anvil's well-known accounts (publi
 
 The whole chain is described by one file, [`genesis.json`](../assets/genesis.json). It starts from avalanche-cli's defaults for a proof-of-authority L1, which carry the validator manager contracts, and changes four things:
 
-- **Who may transact.** The transaction allowlist names `admin` as its only admin and enables `alice` and `bob`. It also enables one more account, `0x8db9…52FC`: avalanche-cli's well-known local key, "ewoq". While deploying the L1, the CLI signs the transactions that set up the validator manager contract with that key, so without it the deploy fails. It can transact but cannot let anyone else in. Nobody else can send a transaction.
+- **Who may transact.** The transaction allowlist names `admin` as its only admin and enables `alice` and `bob`. It also enables one more account, `0x8db9…52FC`: avalanche-cli's well-known local key, "ewoq". While deploying the L1, the CLI signs the transactions that set up the validator manager contract with that key, so without it the deploy fails. It can transact but cannot let anyone else in. Its private key is public, so anyone with it can transact on this local L1. Nobody else can send a transaction.
 - **Who may deploy.** The deployer allowlist names only `admin`.
 - **Who starts with funds.** All four accounts get 1000 BRUNCH, the chain's own token, including `carol`, so it is clear that money alone does not get you in.
 - **What a transaction costs.** The base fee floor is 1 wei and block gas cost is off, so nobody needs a faucet.
@@ -192,6 +194,6 @@ All three act on the whole local network, not just this L1. `l1-reset` runs `ava
 - [Slides](https://github.com/ahmedali8/avalancheteam1-builders-brunch-workshops/blob/main/packages/sealed-bid-auctions/part2-permissioned-l1/builders-brunch-20261007.pdf)
 - [Code repository](https://github.com/ahmedali8/avalancheteam1-builders-brunch-workshops/tree/main/packages/sealed-bid-auctions/part2-permissioned-l1)
 - [Part 1: Sealed-bid Auctions on a Public Blockchain](../../sealed-bid-auctions/en/README.md)
-- [avalanche-cli](https://build.avax.network/docs/tooling/avalanche-cli)
+- [avalanche-cli](https://github.com/ava-labs/avalanche-cli)
 - [Avalanche documentation](https://go.team1.network/docs)
-- [Foundry book](https://book.getfoundry.sh)
+- [Foundry book](https://getfoundry.sh)

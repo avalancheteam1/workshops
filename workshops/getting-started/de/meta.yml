@@ -12,9 +12,9 @@ duration: 45 Minuten
 prerequisites: []
 track: fundamentals
 order: 1
-last_updated: 2026-09-03
+last_updated: 2026-12-09
 tested_with:
   core-wallet: Browser-Erweiterung
-translated_from: en@2026-09-03
+translated_from: en@2026-12-09
 links:
   docs: https://go.team1.network/docs

@@ -64,6 +64,6 @@ What a review of a workshop PR checks and how it rates it. Used by the automatic
 - Prerequisites name the workshop(s) and the skills assumed.
 
 **G. Never acceptable** - each is a Blocker
-- Promotion: own projects, tokens, airdrops, referral or affiliate links, wallet addresses to send funds to, ads.
+- Promotion: own projects, tokens, airdrops, referral or affiliate links, wallet addresses to send funds to, ads. Exception: `go.team1.network/*` short links are team1's own and always fine, including the `ref`/`utm` parameters they redirect with.
 - Tracking, hidden network calls, real personal data, secrets.
 - Links to downloads from unofficial mirrors.

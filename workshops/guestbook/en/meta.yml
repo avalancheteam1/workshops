@@ -10,7 +10,7 @@ duration: 30 minutes
 prerequisites: [getting-started]
 track: fundamentals
 order: 3
-last_updated: 2026-09-24
+last_updated: 2026-12-09
 tested_with:
   foundry: 1.8.3
   solidity: 0.8.36

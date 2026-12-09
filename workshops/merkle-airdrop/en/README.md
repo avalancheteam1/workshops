@@ -40,8 +40,8 @@ merkle-airdrop/
 
 - Completed [Getting Started with Avalanche](../../getting-started/en/README.md): a wallet (Core or MetaMask) on Fuji with test AVAX.
 - Comfortable reading Solidity and TypeScript/React.
-- [Foundry](https://book.getfoundry.sh): `curl -L https://getfoundry.sh/install | bash && foundryup`
-- [Node.js](https://nodejs.org) 20.9 or newer (required by Next.js 16).
+- [Foundry](https://getfoundry.sh): `curl -L https://getfoundry.sh/install | bash`, then open a new terminal and run `foundryup`.
+- [Node.js](https://nodejs.org) 24 or newer.
 - For the Fuji part: a **throwaway** wallet funded from the [Fuji faucet](https://go.team1.network/faucet). Never use a wallet that holds real funds in a workshop.
 
 ## Workshop
@@ -81,13 +81,12 @@ OpenZeppelin also **sorts each pair** before hashing, so a proof is a plain list
 
 ### Part 2: Create the contracts project
 
-Start from an empty folder. `forge init` creates a Foundry project, initializes git, and installs `forge-std`:
+Start from an empty folder. `forge init` creates a Foundry project, initializes git, and installs `forge-std`. `--empty` skips the example `Counter` contract:
 
 ```sh
 mkdir merkle-airdrop && cd merkle-airdrop
-forge init contracts
+forge init --empty contracts
 cd contracts
-rm src/Counter.sol test/Counter.t.sol script/Counter.s.sol
 forge install OpenZeppelin/openzeppelin-contracts
 ```
 
@@ -211,12 +210,15 @@ Things to point out:
 - **Anyone can submit a claim for `account`**, but the funds always go to `account`. A project can pay gas for its users (a relayer), and a stranger who front-runs you only pays your gas for you. Your own transaction then reverts with `AlreadyClaimed`.
 - **`hasClaimed` is set before the transfer.** A malicious receiver that re-enters `claim` hits `AlreadyClaimed`.
 - **`MERKLE_ROOT` is `immutable`.** No admin can swap the list after launch. Correcting a list means deploying a new airdrop.
+- **There is no deadline and no sweep.** Tokens nobody claims stay in the contract forever. Production airdrops add a claim deadline and an owner-only function that recovers the rest after it, as in Uniswap's [`MerkleDistributorWithDeadline`](https://github.com/Uniswap/merkle-distributor/blob/master/contracts/MerkleDistributorWithDeadline.sol).
 
 Compile:
 
 ```sh
 forge build
 ```
+
+Foundry versions newer than 1.5.1 also print lint notes here, and a warning before they load `.env` later on. Both are expected.
 
 #### The tests
 
@@ -385,7 +387,7 @@ Go back to the `merkle-airdrop` folder and scaffold a RainbowKit app next to `co
 
 ```sh
 cd ..
-npm init @rainbow-me/rainbowkit@latest app
+npm init @rainbow-me/rainbowkit@0.3.17 app
 cd app
 npm install @openzeppelin/merkle-tree
 mkdir -p data scripts
@@ -465,7 +467,7 @@ TOTAL=1400500000000000000000
 
 This root is `SCRIPT_ROOT` in your test file: the script and the contract agree.
 
-Now **add yourself to `data/allowlist.csv`**, using the address of the wallet you will claim with, and run the script again. The root changes, because the list changed. This time, write the output straight into the deploy environment:
+Now **add yourself to `data/allowlist.csv`**, using the address of the wallet you will claim with (e.g. `0xYou,500`), and run the script again. The root changes, because the list changed. The outputs below assume you added 500 tokens. This time, write the output straight into the deploy environment:
 
 ```sh
 node scripts/generate-tree.mjs > ../contracts/.env
@@ -676,7 +678,7 @@ import { avalancheFuji, foundry } from "wagmi/chains";
 
 export const config = getDefaultConfig({
   appName: "Merkle Airdrop",
-  // Free at https://cloud.reown.com. Injected wallets (Core, MetaMask) work without it; WalletConnect QR does not.
+  // Free at https://dashboard.reown.com. Injected wallets (Core, MetaMask) work without it; WalletConnect QR does not.
   projectId: process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID ?? "YOUR_PROJECT_ID",
   chains: [avalancheFuji, foundry],
   ssr: true,
@@ -844,16 +846,17 @@ Both revert with `custom error 0x646cf558`, which is `AlreadyClaimed()` (check w
 
 - Read the OpenZeppelin `MerkleProof` source. `multiProofVerify` proves many leaves at once for less gas.
 - Compare Merkle airdrops with signature-based claims, where a backend signs `(account, amount)` with a key. Which is easier to update, and which needs less trust?
+- Add a claim deadline and a `sweep` function that sends unclaimed tokens back to the owner after it. Which tests do you need?
 - Try [Sealed-bid Auctions](../../sealed-bid-auctions/en/README.md), which builds another commitment scheme: commit-reveal.
 
 ## Resources
 
 - [OpenZeppelin merkle-tree library](https://github.com/OpenZeppelin/merkle-tree)
 - [OpenZeppelin MerkleProof](https://docs.openzeppelin.com/contracts/5.x/api/utils/cryptography#MerkleProof)
-- [Uniswap MerkleDistributor](https://github.com/Uniswap/merkle-distributor)
-- [Foundry book](https://book.getfoundry.sh)
+- [Uniswap MerkleDistributor](https://github.com/Uniswap/merkle-distributor): archived, and its leaf is `keccak256(abi.encodePacked(index, account, amount))`, so its proofs don't fit this contract
+- [Foundry documentation](https://getfoundry.sh)
 - [RainbowKit documentation](https://rainbowkit.com/docs/introduction)
-- [wagmi documentation](https://wagmi.sh)
+- [wagmi 2 documentation](https://2.x.wagmi.sh). The app uses wagmi 2, because RainbowKit 2 doesn't support wagmi 3 yet. wagmi.sh shows the v3 docs.
 - [Snowtrace testnet](https://testnet.snowtrace.io)
 - [Fuji faucet](https://go.team1.network/faucet)
 - [Avalanche documentation](https://go.team1.network/docs)
