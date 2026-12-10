@@ -16,7 +16,7 @@ The contracts are in [`assets/`](../assets/): [`Sender.sol`](../assets/Sender.so
 ## Prerequisites
 
 - Completed [Getting Started](../../getting-started/en/README.md).
-- [avalanche-cli](https://build.avax.network/docs/tooling/avalanche-cli) v1.9.7.
+- [avalanche-cli](https://github.com/ava-labs/avalanche-cli/releases/tag/v1.9.7) v1.9.7.
 - [Foundry](https://book.getfoundry.sh) v1.9.0, [Bun](https://bun.com/docs/installation) and [just](https://just.systems/man/en/packages.html).
 - `jq`, `curl` and `gpg`.
 
@@ -35,6 +35,8 @@ avalanche-cli has been in maintenance mode since December 2025. It still only kn
 ## Workshop
 
 ### Part 1: Get the code and boot two L1s
+
+> **Use a disposable macOS environment**, such as a fresh user account or VM. `just l1-up` can overwrite existing `chainA` and `chainB` configurations. All local L1s share one network per machine user, including L1s from other labs. `l1-stop` and `l1-start` pause and resume all L1s on that network, and `l1-reset` deletes all their local state. See [Looking after the chains](#looking-after-the-chains).
 
 ```sh
 git clone https://github.com/ahmedali8/avalancheteam1-builders-brunch-workshops
@@ -59,8 +61,6 @@ just messenger                 # the Messenger's code, at the same address on bo
 ```
 
 Blockchain IDs are minted at deploy time, so they change on every `just l1-reset`.
-
-> **The local network is shared.** avalanche-cli runs one local network per machine user, and every local L1 you have deployed lives on it, including ones from other labs. `l1-stop` and `l1-start` pause and resume all of them, and `l1-reset` deletes all of their state (see [Looking after the chains](#looking-after-the-chains)). Run this workshop in a disposable environment where no other local L1 matters to you, such as a fresh machine user or VM.
 
 ### Part 2: A message, CLI only
 
@@ -107,19 +107,19 @@ The relayer can delay a message or drop it. It can't change it or invent one, be
 
 ### Looking after the chains
 
+`l1-stop`, `l1-start`, and `l1-reset` affect the whole local network. `l1-reset` runs `avalanche network clean`, which stops the network and deletes the state of **every** local L1 deployed on it, including ones from other labs. Only run it in a disposable environment where nothing else on the local network matters to you.
+
 ```sh
 just l1-stop                   # pause, keeping state
 just l1-start                  # resume
 just l1-reset                  # wipe the local network and boot both chains fresh
 ```
 
-All three act on the whole local network, not just these two L1s. `l1-reset` runs `avalanche network clean`, which stops the network and deletes the state of **every** local L1 deployed on it, including ones from other labs. Only run it in a disposable environment where nothing else on the local network matters to you.
-
 ## Resources
 
 - [Slides](https://github.com/ahmedali8/avalancheteam1-builders-brunch-workshops/blob/main/packages/cross-chain-messaging/two-local-l1s/builders-brunch-20261104.pdf)
 - [Code repository](https://github.com/ahmedali8/avalancheteam1-builders-brunch-workshops/tree/main/packages/cross-chain-messaging/two-local-l1s)
 - [ICM contracts (ava-labs/icm-services)](https://github.com/ava-labs/icm-services/tree/main/icm-contracts)
-- [avalanche-cli](https://build.avax.network/docs/tooling/avalanche-cli)
+- [avalanche-cli](https://github.com/ava-labs/avalanche-cli/releases/tag/v1.9.7)
 - [Avalanche documentation](https://go.team1.network/docs)
 - [Foundry book](https://book.getfoundry.sh)
