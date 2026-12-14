@@ -1,0 +1,20 @@
+title: Construa seu primeiro dApp
+language: pt-BR
+authors:
+  - name: Avalanche Team1
+    url: https://team1.network
+translators:
+  - name: Frederico Santana
+    url: https://github.com/fredericosanntana
+maintainers: [Avalanche Team1]
+level: beginner
+duration: 1 hora
+prerequisites: [getting-started]
+track: fundamentals
+order: 2
+last_updated: 2026-12-14
+tested_with:
+  foundry: 1.1.0
+  solidity: 0.8.28
+  ethers: 6.13.4
+translated_from: en@2026-12-09
