@@ -16,7 +16,7 @@ Legend: ✅ current · ⚠️ outdated translation / needs review · 🗄 archiv
 
 | Workshop | Level | Duration | Authors | Last updated | Languages |
 |---|---|---|---|---|---|
-| [Getting Started with Avalanche](workshops/getting-started/en/README.md) | beginner | 45 minutes | [Avalanche Team1](https://team1.network) | 2026-12-09 | [de](workshops/getting-started/de/README.md) ✅ · [en](workshops/getting-started/en/README.md) ✅ |
+| [Getting Started with Avalanche](workshops/getting-started/en/README.md) | beginner | 45 minutes | [Avalanche Team1](https://team1.network) | 2026-12-09 | [de](workshops/getting-started/de/README.md) ✅ · [en](workshops/getting-started/en/README.md) ✅ · [pt-BR](workshops/getting-started/pt-BR/README.md) ✅ |
 | [Build Your First dApp](workshops/build-your-first-dapp/en/README.md) | beginner | 1 hour | [Avalanche Team1](https://team1.network) | 2026-12-09 | [en](workshops/build-your-first-dapp/en/README.md) ✅ |
 | [On-chain Guestbook](workshops/guestbook/en/README.md) | beginner | 30 minutes | [Ahmed Ali](https://github.com/ahmedali8) | 2026-12-09 | [en](workshops/guestbook/en/README.md) ✅ |
 | [Cross-chain Messaging Between Two L1s](workshops/cross-chain-messaging/en/README.md) | intermediate | 30 minutes | [Ahmed Ali](https://github.com/ahmedali8) | 2026-12-10 | [en](workshops/cross-chain-messaging/en/README.md) ✅ |
