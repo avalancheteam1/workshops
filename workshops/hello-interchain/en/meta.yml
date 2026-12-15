@@ -8,7 +8,7 @@ authors:
 translators: []
 maintainers: [Avalanche Team1]
 level: intermediate
-duration: 90 minutes
+duration: 75 minutes + 15 minutes of pre-work (Part 2)
 prerequisites: [build-your-first-dapp]
 track: interchain
 order: 4

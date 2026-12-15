@@ -26,7 +26,7 @@ This is the same mechanism that [Tesseract](https://build.avax.network/integrati
 
 No test AVAX and no faucet. Everything runs on your machine.
 
-**Facilitators:** Part 2 downloads avalanche-cli and AvalancheGo. Have participants finish Part 2 before the session, or the first 15 minutes go to a slow Wi-Fi. Windows users need it most: installing WSL takes a restart, and you don't want 20 laptops rebooting during the talk.
+**Facilitators:** Part 2 downloads avalanche-cli and AvalancheGo. Have participants finish Part 2 before the session, or the first 15 minutes go to slow Wi-Fi. Windows users need it most: installing WSL takes a restart, and you don't want 20 laptops rebooting during the talk.
 
 ## Workshop
 
@@ -38,14 +38,14 @@ Two chains, two contracts, and three helpers in the middle:
 |---|---|---|
 | `HelloSender` | C-Chain | Your contract. Hands the message to the messenger. |
 | `TeleporterMessenger` | Both chains, same address | The ICM contract. Numbers each message, sends and receives it. |
-| Validators | The source chain | Each one signs the message with its BLS key. |
+| Validators | The source chain | Each one signs the message with its BLS key (BLS is a signature scheme where many signatures merge into one). |
 | Relayer | A normal program, run by anyone | Collects the signatures and sends the message to the other chain. |
 | `HelloReceiver` | Your L1 | Your contract. Gets the message and stores it. |
 
 The trip has four steps. The [official docs](https://build.avax.network/docs/cross-chain/avalanche-warp-messaging/overview) call them signing, aggregation, delivery and verification:
 
 1. **Sign.** Your transaction on the C-Chain emits a message. The C-Chain's validators (the Primary Network's validators) sign it.
-2. **Collect.** The relayer asks validators for their signatures and merges them into one BLS signature.
+2. **Collect.** The relayer asks validators for their signatures and merges them into one BLS signature, which is short no matter how many validators signed.
 3. **Deliver.** The relayer sends a transaction on your L1 with the message and the merged signature. The relayer pays the gas.
 4. **Verify.** Your L1 checks the signature against the validator list it reads from the P-Chain. If validators holding at least 67% of the stake signed, the message is real and the messenger calls your receiver.
 
@@ -69,7 +69,7 @@ wsl --install
 
 This installs WSL 2 with Ubuntu, the default. Restart your computer when it finishes.
 
-If the command only prints a help text, run `wsl --list --online` to see the available systems, then `wsl --install -d Ubuntu`. If the download sits at 0.0%, use `wsl --install --web-download -d Ubuntu`.
+If the command only prints help text, run `wsl --list --online` to see the available systems, then `wsl --install -d Ubuntu`. If the download sits at 0.0%, use `wsl --install --web-download -d Ubuntu`.
 
 **2. Open Ubuntu.** Type "Ubuntu" in the Start menu. The first launch unpacks files for a minute, then asks you to create a Linux username and password. They are separate from your Windows login. You need the password for `sudo`, and it shows nothing while you type. That's normal.
 
@@ -105,7 +105,7 @@ On macOS, the installer also adds two tab-completion lines to `~/.zshrc`. If ope
 sed -i '' 's|^rm -f ~/.zcompdump; compinit|autoload -Uz compinit; rm -f ~/.zcompdump; compinit|' ~/.zshrc
 ```
 
-Be aware: since December 2025 avalanche-cli is in maintenance mode. It still works and it's the one tool that sets up a local L1 with ICM and a relayer in a single command, which is why this workshop uses it. It gets security fixes only, and its pages were removed from the Avalanche docs in October 2026. If you find an older ICM tutorial that uses `avalanche teleporter msg`, it's out of date.
+Be aware: since December 2025 avalanche-cli is in maintenance mode. It still works, and it's the only tool that sets up a local L1 with ICM and a relayer in a single command, which is why this workshop uses it. It gets security fixes only, and its pages were removed from the Avalanche docs in October 2026. If you find an older ICM tutorial that uses `avalanche teleporter msg`, it's out of date.
 
 **Foundry**, if you don't have it from the last workshop:
 
@@ -170,7 +170,7 @@ ICM Registry successfully deployed to ...
 
 One command did a lot. It started a local Avalanche network with its own C-Chain, created your L1 and its validator, deployed `TeleporterMessenger` and a registry on **both** chains, and started a relayer that watches both. On a real network each of those is a separate job.
 
-> **The local network is shared.** avalanche-cli runs one local network per user on your machine. Every local L1 you have ever deployed lives on it. `avalanche network clean` deletes all of them. If you did the permissioned-auction workshop, its chain is on the same network.
+> **The local network is shared.** avalanche-cli runs one local network per user on your machine. Every local L1 you have ever deployed lives on it. `avalanche network clean` deletes all of them. If you did the [permissioned sealed-bid auction workshop](../../sealed-bid-auctions-permissioned/en/README.md), its chain is on the same network.
 
 ### Part 4: Collect the addresses (5 min)
 
@@ -302,7 +302,9 @@ cast receipt $TX --rpc-url $C_RPC --json | jq -r '.logs[].address' | sort -u
 0x253b2784c75e510dd0ff1da844684a1ac0aa5fcf
 ```
 
-Two contracts wrote logs. (Drop the `sort -u` and the messenger may appear twice. On the first message a chain ever sends, the messenger also logs that it has looked up its own blockchain ID. Later messages show it once.) `0x253b…5fcf` is the messenger. `0x0200000000000000000000000000000000000005` is the Warp precompile: a contract built into the chain itself, in Go, at a fixed address. Its log is step 1 from Part 1, the message that validators sign. The relayer watches for exactly this log.
+Two contracts wrote logs. Without `sort -u`, the messenger may appear twice: on a chain's first message it also logs that it looked up its own blockchain ID.
+
+`0x253b…5fcf` is the messenger. `0x0200000000000000000000000000000000000005` is the Warp precompile: a contract built into the chain itself, in Go, at a fixed address. Its log is step 1 from Part 1, the message that validators sign. The relayer watches for exactly this log.
 
 **On your L1**, find the delivery:
 
@@ -324,13 +326,15 @@ Now read the same delivery from the relayer's side:
 avalanche interchain relayer logs --local --last 20
 ```
 
-The four steps from Part 1 are all there, in order: `Unpacked warp message` (it found your log on the C-Chain, with your sender and receiver addresses), `Created signed message` (it collected the validator signatures), `Sending transaction` (from its own `senderAddress`, the one `cast tx` just showed), and `Delivered message to destination chain`. The `txID` matches the `transactionHash` of the `MessageExecuted` log.
+The four steps from Part 1 are all there, in order: `Unpacked warp message` (it found your log on the C-Chain, with your sender and receiver addresses), `Created signed message` (it collected the validator signatures), `Sending transaction` and then `Sent transaction` (two lines back to back, both from its own `senderAddress`, the one `cast tx` just showed), and `Delivered message to destination chain`. The `txID` matches the `transactionHash` of the `MessageExecuted` log.
 
 You may also see `⚠️ operation failed, retrying... error=not found` right after `Sent transaction`. It's harmless: the relayer asked for the receipt a moment before the block existed, then found it on the next try.
 
 ### Part 8: Try to break it (15 min)
 
-**1. Skip the messenger.** Call the receiver directly, with the correct chain ID and the correct sender filled in:
+Before each test, predict the result: will it fail before anything is sent, fail on the L1, or succeed and change nothing? Then run it.
+
+**1. Skip the messenger.** Call the receiver directly, with the correct chain ID and the correct sender filled in. Predict first.
 
 ```sh
 cast send $RECEIVER "receiveTeleporterMessage(bytes32,address,bytes)" \
@@ -344,7 +348,7 @@ Error: Failed to estimate gas: ... execution reverted: only the messenger can de
 
 cast tried the call while estimating gas, saw the revert, and never sent the transaction. The arguments are only claims. The one thing a caller can't fake is `msg.sender`.
 
-**2. Send through the messenger, but not from your sender.** This time ewoq calls the messenger on the C-Chain directly, addressed to your receiver. The message goes through real ICM, gets signed and delivered:
+**2. Send through the messenger, but not from your sender.** This time ewoq calls the messenger on the C-Chain directly, addressed to your receiver. The message goes through real ICM, gets signed and delivered. Predict first: will the receiver store `fake hello`?
 
 ```sh
 cast send $MESSENGER \
@@ -365,7 +369,7 @@ cast call $RECEIVER "received()(uint256)" --rpc-url $L1_RPC
 1
 ```
 
-Nothing changed. The message arrived, passed check 1 and check 2, and failed check 3 with `unknown sender`. Without that check, anyone on the C-Chain could have written to your contract.
+Nothing changed. The message arrived, passed check 1 and check 2, and failed check 3 (unknown sender). The log below doesn't carry the revert reason, but it shows you why it failed. Without that check, anyone on the C-Chain could have written to your contract.
 
 The delivery itself did not revert. The messenger marks the message as received and records the failure:
 
@@ -378,7 +382,7 @@ Look at `param2` under `decoded`: it's the whole message. Its second field is `0
 
 This is how ICM works on purpose. A message is delivered once. If the receiver reverts, the message is stored as failed and anyone can retry it later with `retryMessageExecution`. Here a retry would fail again, which is what you want.
 
-**3. Stop the relayer.**
+**3. Stop the relayer.** Predict first: if you send while the relayer is down and then start it again, does the message arrive?
 
 ```sh
 avalanche interchain relayer stop --local
@@ -428,11 +432,33 @@ Delivery depends on someone running a relayer, and on how they configured it. A 
 
 To stop the network and keep its state, run `avalanche network stop`. `avalanche network start` resumes it. `avalanche network clean` deletes the whole local network, including every other local L1.
 
+#### Check yourself
+
+Answer from memory before you open each answer.
+
+<details>
+<summary>1. Name the four steps of an ICM message, in order.</summary>
+
+Sign, collect, deliver, verify. Validators sign the message, the relayer collects the signatures into one, the relayer delivers it to the other chain, and that chain verifies the signature before the messenger calls the receiver.
+</details>
+
+<details>
+<summary>2. A relayer changes one byte of the message before delivering it. Which step catches it?</summary>
+
+Verify. The merged signature was made over the original message, so it no longer matches the changed one. The destination chain rejects the delivery. The relayer can delay or drop a message, but it can't change one.
+</details>
+
+<details>
+<summary>3. In Part 8, the forged message went through the real messenger. Why did check 3 still stop it?</summary>
+
+The messenger on the C-Chain writes whoever called it into the message as `originSenderAddress`. The attacker's wallet called it, so that field held the wallet's address, not your `HelloSender`. The attacker can't change that field, and the signature covers it.
+</details>
+
 ## Exercises
 
-1. **Write back.** Make the L1 answer `got it` to the C-Chain. Hint: deploy a second receiver on the C-Chain and a second sender on your L1. The messenger has the same address on your L1, and you already have `$C_ID`. The relayer avalanche-cli started handles both directions.
+1. **Write back.** Make the L1 answer `got it` to the C-Chain. Hint: deploy a second receiver on the C-Chain and a second sender on your L1. The messenger has the same address on your L1, and you already have `$C_ID`. The relayer avalanche-cli started handles both directions. You're done when `cast call <your C-Chain receiver> "lastMessage()(string)" --rpc-url $C_RPC` prints `"got it"`.
 2. **Starve the receiver.** Before you run it, predict what happens if `requiredGasLimit` is `5000`. Hint: storing a string costs more than that. Look for `MessageExecutionFailed`, not a reverted delivery.
-3. **Trust two senders.** Change `HelloReceiver` so it accepts messages from a list of senders instead of one. Hint: a `mapping(bytes32 => mapping(address => bool))` keyed by chain and sender.
+3. **Trust two senders.** Change `HelloReceiver` so it accepts messages from a list of senders instead of one. Hint: a `mapping(bytes32 => mapping(address => bool))` keyed by chain and sender. You're done when you deploy a second `HelloSender`, trust both, send from each, and `received()` goes up for both.
 4. **Find your message in the relayer.** Run `avalanche interchain relayer logs --local --last 50` and find the line that delivered `back online`.
 
 ## Next steps
