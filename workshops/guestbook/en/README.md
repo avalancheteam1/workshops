@@ -2,7 +2,7 @@
 
 ## Overview
 
-You deploy a dead-simple on-chain guestbook to the Avalanche Fuji testnet and put a live web app in front of it. Anyone can call `sign(message)`; the wall fills in live, each entry linking out to its transaction on Snowtrace. Every entry is permanent, publicly readable, and owned by the wallet that wrote it. There is no admin function that can edit or wipe it.
+You deploy a dead-simple on-chain guestbook to the Avalanche Fuji testnet and put a live web app in front of it. Anyone can call `sign(message)`; the wall fills in live, with transaction links to Snowtrace when available. Every entry is permanent, publicly readable, and owned by the wallet that wrote it. There is no admin function that can edit or wipe it.
 
 The contract is [`Guestbook.sol`](../assets/Guestbook.sol). The full project (Foundry contracts, tests, deploy script, and the Next.js app) lives in the [code repository](https://github.com/ahmedali8/avalancheteam1-builders-brunch-workshops/tree/main/packages/guestbook):
 
@@ -41,15 +41,17 @@ Notice what is missing: no owner, no `delete`, no upgrade. Nobody, including the
 
 ### Part 2: Get the code and run the tests
 
+The Bun command installs the workspace dependencies and pins the Guestbook app to Next.js 16.5.3, which includes the [December security fixes](https://nextjs.org/blog/december-2026-security-release).
+
 ```sh
 git clone https://github.com/ahmedali8/avalancheteam1-builders-brunch-workshops
 cd avalancheteam1-builders-brunch-workshops
-bun install                    # one install at the root covers every package
+bun add --cwd packages/guestbook/app --exact next@16.5.3 --ignore-scripts
 cd packages/guestbook/contracts
 just test                      # 7 tests, all green
 ```
 
-Solidity dependencies are bun-managed, not `forge install`-managed: `foundry.toml` sets `libs = ["node_modules"]` and `remappings.txt` points `forge-std/` there. Run `bun install`, never `forge install`.
+Bun also installs the Solidity dependencies. Foundry looks for `forge-std/` in `node_modules` using the settings in `foundry.toml` and `remappings.txt`.
 
 ### Part 3: Deploy to Fuji
 
@@ -91,15 +93,15 @@ bun run dev                        # http://localhost:3000
 
 The example file comes with the author's contract address. If you keep it, you sign on the author's guestbook, not yours.
 
-Connect a wallet (Core or MetaMask), type a message, and hit **Sign**. The entry lands on the wall once the receipt confirms, usually within a few seconds on Fuji. Click its transaction link through to [Snowtrace](https://testnet.snowtrace.io).
+Connect a wallet (Core or MetaMask), type a message, and hit **Sign**. The entry lands on the wall once the receipt confirms, usually within a few seconds on Fuji. If a transaction link appears, click it to open Snowtrace. If the link is missing, search for your contract address on [Snowtrace](https://testnet.snowtrace.io) and open the transaction from its list.
 
-The feed has no indexer. It reads `getEntries` directly and watches the `Signed` event for live updates. Transaction links come from a 2000-block `Signed` log scan, because a contract cannot return its own transaction hash. Entries older than that render without a link. The public Fuji RPC now caps `eth_getLogs` at 100 blocks (checked on 2026-12-09), so with it the scan fails and no entry gets a link. The wall itself still works. For links, set `NEXT_PUBLIC_FUJI_RPC_URL` in `.env.local` to an RPC that allows 2000-block log queries, or find your transaction on Snowtrace under your contract address.
+The feed has no indexer. It reads `getEntries` directly and watches the `Signed` event for live updates. Transaction links come from a 2000-block `Signed` log scan, because a contract cannot return its own transaction hash. Entries older than that render without a link. The public Fuji RPC now caps `eth_getLogs` at 100 blocks (checked on 2026-12-09), so with it the scan fails and no entry gets a link. The wall itself still works. For links, set `NEXT_PUBLIC_FUJI_RPC_URL` in `.env.local` to a browser-safe RPC URL that allows 2000-block log queries and contains no secret credentials.
 
 **Facilitators:** Since the Helicon upgrade (September 2026, ACP-194), the C-Chain accepts a block first and executes it right after. The receipt appears once the block is executed, so the wall still updates within seconds. The `finalized` block tag now lags `latest` by at least 5 seconds.
 
 ### Part 5: Sign it together
 
-Share the app URL (or a QR code) with the room and have everyone sign from their own wallet. Watch the feed fill live, and open a few entries on Snowtrace to see who signed what.
+Share the app URL (or a QR code) with the room and have everyone sign from their own wallet. Watch the feed fill live, and open available transaction links on Snowtrace to see who signed what. If links are unavailable, look up the contract address there.
 
 ### Optional: Run it locally on anvil
 

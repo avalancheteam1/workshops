@@ -2,7 +2,7 @@
 
 ## Visão geral
 
-Você faz o deploy de um livro de visitas on-chain bem simples na testnet Fuji da Avalanche e coloca um app web funcionando na frente dele. Qualquer pessoa pode chamar `sign(message)`; o mural se preenche ao vivo, e cada entrada tem um link para a sua transação no Snowtrace. Toda entrada é permanente, pode ser lida por qualquer um e pertence à carteira que a escreveu. Não existe função de admin capaz de editar ou apagar entradas.
+Você faz o deploy de um livro de visitas on-chain bem simples na testnet Fuji da Avalanche e coloca um app web funcionando na frente dele. Qualquer pessoa pode chamar `sign(message)`; o mural se preenche ao vivo, com links para as transações no Snowtrace quando disponíveis. Toda entrada é permanente, pode ser lida por qualquer um e pertence à carteira que a escreveu. Não existe função de admin capaz de editar ou apagar entradas.
 
 O contrato é o [`Guestbook.sol`](../assets/Guestbook.sol). O projeto completo (contratos Foundry, testes, script de deploy e o app Next.js) está no [repositório de código](https://github.com/ahmedali8/avalancheteam1-builders-brunch-workshops/tree/main/packages/guestbook):
 
@@ -41,15 +41,17 @@ Repare no que não existe: nenhum owner, nenhum `delete`, nenhum upgrade. Ningu�
 
 ### Parte 2: Baixe o código e rode os testes
 
+O comando do Bun instala as dependências do workspace e fixa o app do livro de visitas no Next.js 16.5.3, que inclui as [correções de segurança de dezembro](https://nextjs.org/blog/december-2026-security-release).
+
 ```sh
 git clone https://github.com/ahmedali8/avalancheteam1-builders-brunch-workshops
 cd avalancheteam1-builders-brunch-workshops
-bun install                    # uma instalação na raiz cobre todos os pacotes
+bun add --cwd packages/guestbook/app --exact next@16.5.3 --ignore-scripts
 cd packages/guestbook/contracts
 just test                      # 7 testes, todos passando
 ```
 
-As dependências Solidity são gerenciadas pelo bun, não pelo `forge install`: o `foundry.toml` define `libs = ["node_modules"]` e o `remappings.txt` aponta `forge-std/` para lá. Rode `bun install`, nunca `forge install`.
+O Bun também instala as dependências do Solidity. O Foundry procura `forge-std/` em `node_modules` com as configurações de `foundry.toml` e `remappings.txt`.
 
 ### Parte 3: Faça o deploy na Fuji
 
@@ -91,15 +93,15 @@ bun run dev                        # http://localhost:3000
 
 O arquivo de exemplo vem com o endereço do contrato do autor. Se você deixar assim, vai assinar o livro de visitas do autor, não o seu.
 
-Conecte uma carteira (Core ou MetaMask), digite uma mensagem e clique em **Sign**. A entrada aparece no mural quando o recibo é confirmado, normalmente em poucos segundos na Fuji. Clique no link da transação para abrir no [Snowtrace](https://testnet.snowtrace.io).
+Conecte uma carteira (Core ou MetaMask), digite uma mensagem e clique em **Sign**. A entrada aparece no mural quando o recibo é confirmado, normalmente em poucos segundos na Fuji. Se aparecer um link da transação, clique nele para abrir no Snowtrace. Se o link não aparecer, busque o endereço do seu contrato no [Snowtrace](https://testnet.snowtrace.io) e abra a transação na lista.
 
-O feed não tem indexador. Ele lê `getEntries` direto e acompanha o evento `Signed` para atualizar ao vivo. Os links de transação vêm de uma busca nos logs `Signed` dos últimos 2000 blocos, porque um contrato não consegue devolver o hash da própria transação. Entradas mais antigas que isso aparecem sem link. O RPC público da Fuji agora limita `eth_getLogs` a 100 blocos (conferido em 2026-12-09), então com ele a busca falha e nenhuma entrada ganha link. O mural continua funcionando. Para ter os links, defina `NEXT_PUBLIC_FUJI_RPC_URL` no `.env.local` com um RPC que aceite consultas de logs de 2000 blocos, ou encontre a sua transação no Snowtrace pelo endereço do seu contrato.
+O feed não tem indexador. Ele lê `getEntries` direto e acompanha o evento `Signed` para atualizar ao vivo. Os links de transação vêm de uma busca nos logs `Signed` dos últimos 2000 blocos, porque um contrato não consegue devolver o hash da própria transação. Entradas mais antigas que isso aparecem sem link. O RPC público da Fuji agora limita `eth_getLogs` a 100 blocos (conferido em 2026-12-09), então com ele a busca falha e nenhuma entrada ganha link. O mural continua funcionando. Para ter os links, defina `NEXT_PUBLIC_FUJI_RPC_URL` no `.env.local` com uma URL de RPC segura para uso no navegador, que aceite consultas de logs de 2000 blocos e não contenha credenciais secretas.
 
 **Para quem facilita o workshop:** desde o upgrade Helicon (setembro de 2026, ACP-194), a C-Chain aceita um bloco primeiro e o executa logo depois. O recibo aparece quando o bloco é executado, então o mural continua atualizando em segundos. A tag de bloco `finalized` agora fica pelo menos 5 segundos atrás de `latest`.
 
 ### Parte 5: Assinem juntos
 
-Compartilhe a URL do app (ou um QR code) com a sala e peça para todo mundo assinar com a própria carteira. Veja o feed se preencher ao vivo e abra algumas entradas no Snowtrace para ver quem assinou o quê.
+Compartilhe a URL do app (ou um QR code) com a sala e peça para todo mundo assinar com a própria carteira. Veja o feed se preencher ao vivo e abra os links de transação disponíveis no Snowtrace para ver quem assinou o quê. Se não houver links, procure o endereço do contrato lá.
 
 ### Opcional: Rode localmente no anvil
 
@@ -120,7 +122,7 @@ Em um anvil novo, o endereço é `0x5FbDB2315678afecb367f032d93F642f64180aa3`. C
 
 ## Próximos passos
 
-- Compare com o [Build Your First dApp](../../build-your-first-dapp/en/README.md) (em inglês), que chama um contrato de uma única página HTML, sem framework.
+- Compare com o [Construa seu primeiro dApp](../../build-your-first-dapp/pt-BR/README.md), que chama um contrato de uma única página HTML, sem framework.
 - Adicione um indexador quando o mural passar da janela de 2000 blocos de logs.
 
 ## Recursos
