@@ -120,7 +120,7 @@ Em um anvil novo, o endereço é `0x5FbDB2315678afecb367f032d93F642f64180aa3`. C
 
 ## Próximos passos
 
-- Compare com o [Build Your First dApp](../../build-your-first-dapp/en/README.md) (em inglês), que chama um contrato de uma única página HTML, sem framework.
+- Compare com o [Construa seu primeiro dApp](../../build-your-first-dapp/pt-BR/README.md), que chama um contrato de uma única página HTML, sem framework.
 - Adicione um indexador quando o mural passar da janela de 2000 blocos de logs.
 
 ## Recursos
