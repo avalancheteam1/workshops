@@ -1,0 +1,22 @@
+title: Livro de visitas on-chain
+language: pt-BR
+authors:
+  - name: Ahmed Ali
+    url: https://github.com/ahmedali8
+translators:
+  - name: Frederico Santana
+    url: https://github.com/fredericosanntana
+maintainers: [Ahmed Ali]
+level: beginner
+duration: 30 minutos
+prerequisites: [getting-started]
+track: fundamentals
+order: 3
+last_updated: 2026-12-21
+tested_with:
+  foundry: 1.8.3
+  solidity: 0.8.36
+  next: 16.2.10
+translated_from: en@2026-12-09
+links:
+  code: https://github.com/ahmedali8/avalancheteam1-builders-brunch-workshops/tree/main/packages/guestbook
