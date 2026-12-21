@@ -12,9 +12,9 @@ duration: 1 hora
 prerequisites: [getting-started]
 track: fundamentals
 order: 2
-last_updated: 2026-12-14
+last_updated: 2026-12-21
 tested_with:
   foundry: 1.1.0
   solidity: 0.8.28
   ethers: 6.13.4
-translated_from: en@2026-12-09
+translated_from: en@2026-12-21
