@@ -44,9 +44,10 @@ No Windows, rode isso dentro do WSL.
 Crie o projeto:
 
 ```sh
-forge init counter && cd counter
-rm -rf src/* test/* script/*
+forge init counter && cd counter && rm src/Counter.sol test/Counter.t.sol script/Counter.s.sol
 ```
+
+O `rm` apaga só os três arquivos de exemplo que o `forge init` gera, e só roda se o projeto foi criado e você está dentro dele.
 
 Fixe a versão do compilador antes de compilar. O Solidity 0.8.30 e as versões mais novas usam Prague ou mais recente por padrão, mas a C-Chain da Avalanche roda Cancun. O `forge init` já escreveu uma tabela `[profile.default]` no `foundry.toml`. Adicione estas duas linhas embaixo dela:
 
@@ -108,42 +109,38 @@ Compare com a versão de referência em [`Counter.sol`](../assets/Counter.sol). 
 
 ### Parte 3: Faça o deploy na Fuji (10 min)
 
-Fazer deploy custa gas, então você precisa de uma conta com saldo, e da chave privada dela em texto puro na sua máquina. Use **apenas uma conta descartável de testnet**. Nunca coloque uma chave que guarda fundos reais em uma variável de shell, em um `.env` ou em um workshop.
+Fazer deploy custa gas, então você precisa de uma conta com saldo que o Foundry consiga usar para assinar. Use **uma conta dedicada, só de testnet**, para este workshop, e use a mesma conta no navegador na Parte 6, para que você seja a owner do contrato quando fizer os exercícios.
 
-Crie uma conta nova:
-
-```sh
-cast wallet new
-```
-
-O comando mostra um endereço e uma chave privada. O endereço é público: compartilhe, mande fundos, cole onde quiser. A chave privada é a conta: quem tem a chave controla os fundos, então mantenha a chave neste terminal e use só para desenvolvimento.
-
-Importe essa chave no Core para que o navegador use a mesma conta: Core → seletor de contas → **Add account** → **Import private key** → cole a chave. A Parte 6 precisa dessa conta no navegador para assinar pela página web.
-
-Depois mande fundos para ela: no Core, mude para a sua conta do Primeiros passos e envie 0.2 AVAX para o novo endereço. O faucet permite um pedido por conta do Builder Hub a cada 24 horas, então um segundo pedido no mesmo dia falha. Confira se o valor chegou:
+Crie a conta no Core: seletor de contas → **Add account** → crie uma conta nova. Depois mande fundos para ela: no Core, mude para a sua conta do Primeiros passos e envie 0.2 AVAX para o novo endereço. O faucet permite um pedido por conta do Builder Hub a cada 24 horas, então um segundo pedido no mesmo dia falha. Confira se o valor chegou:
 
 ```sh
 cast balance <your-address> --rpc-url https://api.avax-test.network/ext/bc/C/rpc --ether
 ```
 
-Já tem uma conta da Fuji com saldo do [Primeiros passos](../../getting-started/pt-BR/README.md)? Exporte a chave dela no lugar (no Core: Settings → Advanced → Show private key), desde que seja uma conta só de testnet.
-
-Coloque a chave e o endpoint RPC em um `.env` na raiz do projeto, para não colar os dois em todo comando. Crie o arquivo no seu editor com a sua própria chave:
+O Foundry precisa da chave privada da conta para assinar. Quem tem essa chave controla a conta, então não cole a chave em um arquivo `.env` nem na linha de comando, onde ela fica em texto puro no disco e no histórico do shell. Guarde a chave em uma keystore criptografada do Foundry. Mostre a chave da conta nova no Core (Settings → Advanced → Show private key) e importe:
 
 ```sh
-PRIVATE_KEY=0x...   # a chave do cast wallet new
-RPC=https://api.avax-test.network/ext/bc/C/rpc
+cast wallet import workshop --interactive
 ```
 
-Confirme que o .env está no .gitignore (o Foundry já faz isso por padrão).
+Cole a chave quando o comando pedir (a entrada fica oculta) e escolha uma senha. O Foundry criptografa a chave em `~/.foundry/keystores/workshop` e pede essa senha sempre que um comando assina. Confira se o comando abaixo mostra o seu endereço do Core:
+
+```sh
+cast wallet address --account workshop
+```
+
+Já tem uma conta da Fuji com saldo, só de testnet, do [Primeiros passos](../../getting-started/pt-BR/README.md)? Você pode importar essa conta do mesmo jeito.
+
+Guarde o endpoint RPC em uma variável do shell, para não colar em todo comando:
+
+```sh
+RPC=https://api.avax-test.network/ext/bc/C/rpc
+```
 
 Agora faça o deploy:
 
 ```sh
-# carrega o .env
-source .env
-# faz o deploy
-forge create src/Counter.sol:Counter --rpc-url $RPC --private-key $PRIVATE_KEY --broadcast
+forge create src/Counter.sol:Counter --rpc-url $RPC --account workshop --broadcast
 ```
 
 Anote o endereço em `Deployed to:`. Abra esse endereço em https://testnet.snowtrace.io. O contrato existe, mas o explorer só mostra o bytecode.
@@ -154,7 +151,7 @@ Anote o endereço em `Deployed to:`. Abra esse endereço em https://testnet.snow
 COUNTER=0x...   # o seu endereço de 'Deployed to:'
 
 cast call $COUNTER "count()(uint256)" --rpc-url $RPC            # leitura: gratuita, sem carteira
-cast send $COUNTER "increment()" --rpc-url $RPC --private-key $PRIVATE_KEY   # escrita: assinada, paga
+cast send $COUNTER "increment()" --rpc-url $RPC --account workshop   # escrita: assinada, paga
 cast call $COUNTER "count()(uint256)" --rpc-url $RPC
 ```
 
@@ -176,7 +173,7 @@ Recarregue a página do Snowtrace. A aba **Contract** agora mostra o seu código
 
 ### Parte 6: A página web (15 min)
 
-Salve o [`index.html`](../assets/index.html) como `web/index.html` no seu projeto e defina `ADDRESS` com o endereço do seu contrato. Ele fica em uma pasta própria de propósito: o `python3 -m http.server` serve tudo o que está abaixo da pasta onde você o inicia, e a raiz do projeto guarda o `.env`.
+Salve o [`index.html`](../assets/index.html) como `web/index.html` no seu projeto e defina `ADDRESS` com o endereço do seu contrato. Ele fica em uma pasta própria de propósito: o `python3 -m http.server` serve tudo o que está abaixo da pasta onde você o inicia, e a página não precisa de mais nada do seu projeto.
 
 ```sh
 mkdir -p web   # depois coloque o index.html nela

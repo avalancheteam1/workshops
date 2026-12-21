@@ -44,9 +44,10 @@ On Windows, run this inside WSL.
 Create the project:
 
 ```sh
-forge init counter && cd counter
-rm -rf src/* test/* script/*
+forge init counter && cd counter && rm src/Counter.sol test/Counter.t.sol script/Counter.s.sol
 ```
+
+The `rm` deletes only the three sample files `forge init` generates, and it runs only if the project was created and you are inside it.
 
 Pin the compiler before building. Solidity 0.8.30 and newer default to Prague or newer, but the Avalanche C-Chain runs Cancun. `forge init` already wrote a `[profile.default]` table into `foundry.toml`. Add these two lines under it:
 
@@ -108,42 +109,38 @@ Compare with the reference version in [`Counter.sol`](../assets/Counter.sol) - y
 
 ### Part 3: Deploy to Fuji (10 min)
 
-Deploying costs gas, so you need a funded account - and its private key in plain text on your machine. Use a **throwaway testnet account only**. Never put a key that holds real funds into a shell variable, a `.env`, or a workshop.
+Deploying costs gas, so you need a funded account that Foundry can sign with. Use a **dedicated testnet-only account** for this workshop, and use the same account in the browser in Part 6, so you are the contract owner when you try the exercises.
 
-Create a fresh one:
-
-```sh
-cast wallet new
-```
-
-It prints an address and a private key. The address is public - share it, fund it, paste it anywhere. The private key is the account: anyone holding it controls the funds, so keep it in this terminal and use it only for development.
-
-Import that key into Core so the browser can use the same account: Core → account selector → **Add account** → **Import private key** → paste. Part 6 needs this account in the browser to sign from the web page.
-
-Then fund it: in Core, switch to your Getting Started account and send 0.2 AVAX to the new address. The faucet allows one claim per Builder Hub account per 24 hours, so a second claim on the same day fails. Check it arrived:
+Create it in Core: account selector → **Add account** → create a new account. Then fund it: in Core, switch to your Getting Started account and send 0.2 AVAX to the new address. The faucet allows one claim per Builder Hub account per 24 hours, so a second claim on the same day fails. Check it arrived:
 
 ```sh
 cast balance <your-address> --rpc-url https://api.avax-test.network/ext/bc/C/rpc --ether
 ```
 
-Already have a funded Fuji account from [Getting Started](../../getting-started/en/README.md)? Export its key instead - in Core: Settings → Advanced → Show private key - as long as it is testnet-only.
-
-Put the key and the RPC endpoint in a `.env` in your project root, so you do not paste them into every command. Create the file in your editor with your own key:
+Foundry needs the account's private key to sign. Anyone holding that key controls the account, so do not paste it into a `.env` file or a command line, where it ends up in plain text on disk and in your shell history. Store it in an encrypted Foundry keystore instead. Show the new account's key in Core (Settings → Advanced → Show private key) and import it:
 
 ```sh
-PRIVATE_KEY=0x...   # the key from cast wallet new
-RPC=https://api.avax-test.network/ext/bc/C/rpc
+cast wallet import workshop --interactive
 ```
 
-Make sure the .env is in .gitignore (by default set by foundry).
+Paste the key when asked (the input stays hidden), then choose a password. Foundry encrypts the key into `~/.foundry/keystores/workshop` and asks for that password whenever a command signs. Check that it prints your Core address:
+
+```sh
+cast wallet address --account workshop
+```
+
+Already have a funded, testnet-only account from [Getting Started](../../getting-started/en/README.md)? You can import that one the same way instead.
+
+Save the RPC endpoint in a shell variable, so you do not paste it into every command:
+
+```sh
+RPC=https://api.avax-test.network/ext/bc/C/rpc
+```
 
 Now deploy:
 
 ```sh
-# load .env 
-source .env
-# deploy
-forge create src/Counter.sol:Counter --rpc-url $RPC --private-key $PRIVATE_KEY --broadcast
+forge create src/Counter.sol:Counter --rpc-url $RPC --account workshop --broadcast
 ```
 
 Note the `Deployed to:` address. Open it on https://testnet.snowtrace.io. The contract exists, but the explorer only shows bytecode.
@@ -154,7 +151,7 @@ Note the `Deployed to:` address. Open it on https://testnet.snowtrace.io. The co
 COUNTER=0x...   # your 'Deployed to:' address
 
 cast call $COUNTER "count()(uint256)" --rpc-url $RPC            # read: free, no wallet
-cast send $COUNTER "increment()" --rpc-url $RPC --private-key $PRIVATE_KEY   # write: signed, paid
+cast send $COUNTER "increment()" --rpc-url $RPC --account workshop   # write: signed, paid
 cast call $COUNTER "count()(uint256)" --rpc-url $RPC
 ```
 
@@ -176,7 +173,7 @@ Reload the Snowtrace page. The **Contract** tab now shows your source and lets a
 
 ### Part 6: The web page (15 min)
 
-Save [`index.html`](../assets/index.html) as `web/index.html` in your project and set `ADDRESS` to your contract. It gets its own folder on purpose: `python3 -m http.server` serves everything below the directory you start it in, and your project root holds `.env`.
+Save [`index.html`](../assets/index.html) as `web/index.html` in your project and set `ADDRESS` to your contract. It gets its own folder on purpose: `python3 -m http.server` serves everything below the directory you start it in, and the page needs nothing else from your project.
 
 ```sh
 mkdir -p web   # then put index.html in it
