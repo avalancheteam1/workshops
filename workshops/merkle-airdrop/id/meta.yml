@@ -1,0 +1,24 @@
+title: Airdrop dengan Merkle Tree
+language: id
+authors:
+  - name: Armin Reiter
+    url: https://github.com/arminreiter
+translators:
+  - name: M Zidan Fatonie
+    url: https://github.com/mzf11125
+maintainers: [Armin Reiter]
+level: intermediate
+duration: 2 jam
+prerequisites: [getting-started]
+track: fundamentals
+order: 3
+last_updated: 2027-01-01
+tested_with:
+  foundry: 1.5.1
+  solidity: 0.8.28
+  openzeppelin-contracts: 5.7.0
+  openzeppelin-merkle-tree: 1.0.8
+  next: 16.3.7
+  rainbowkit: 2.2.11
+  wagmi: 2.19.5
+translated_from: en@2026-12-09
