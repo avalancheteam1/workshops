@@ -1,0 +1,20 @@
+title: Bangun dApp Pertama Anda
+language: id
+authors:
+  - name: Avalanche Team1
+    url: https://team1.network
+translators:
+  - name: M Zidan Fatonie
+    url: https://github.com/mzf11125
+maintainers: [Avalanche Team1]
+level: beginner
+duration: 1 jam
+prerequisites: [getting-started]
+track: fundamentals
+order: 2
+last_updated: 2027-01-01
+tested_with:
+  foundry: 1.1.0
+  solidity: 0.8.28
+  ethers: 6.13.4
+translated_from: en@2026-12-21
