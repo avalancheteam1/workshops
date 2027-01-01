@@ -1,0 +1,26 @@
+# Workshop metadata. Only this file is read by the validator and the index; the README stays plain Markdown.
+title: Persiapan Hackathon dengan Avalanche
+language: id
+authors:
+  - name: Avalanche Team1
+    url: https://team1.network
+translators:
+  - name: M Zidan Fatonie
+    url: https://github.com/mzf11125
+maintainers: [Avalanche Team1]
+level: intermediate
+duration: 3 jam + lab L1 opsional
+prerequisites: [getting-started]
+track: hackathon
+order: 1
+last_updated: 2027-01-01
+tested_with:
+  foundry: 1.5.1
+  solidity: 0.8.24
+translated_from: en@2026-12-09
+links:
+  academy: https://go.team1.network/academy
+  builder_hub: https://go.team1.network/italy-builder
+  builder_console: https://build.avax.network/console/layer-1/create
+  design_system: https://github.com/avalancheteam1/design-system/releases/tag/v2.1.0
+  foundry: https://getfoundry.sh/introduction/getting-started/
