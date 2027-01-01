@@ -1,0 +1,25 @@
+title: Lelang Tawaran Tertutup di L1 Berizin
+language: id
+authors:
+  - name: Ahmed Ali
+    url: https://github.com/ahmedali8
+translators:
+  - name: M Zidan Fatonie
+    url: https://github.com/mzf11125
+maintainers: [Ahmed Ali]
+level: intermediate
+duration: 1 jam
+prerequisites: [sealed-bid-auctions]
+track: fundamentals
+order: 3
+last_updated: 2027-01-01
+tested_with:
+  foundry: 1.9.0
+  solidity: 0.8.36
+  avalanche-cli: 1.9.7
+  subnet-evm: 0.8.0
+  avalanchego: 1.14.0
+translated_from: en@2026-12-09
+links:
+  slides: https://github.com/ahmedali8/avalancheteam1-builders-brunch-workshops/blob/main/packages/sealed-bid-auctions/part2-permissioned-l1/builders-brunch-20261007.pdf
+  code: https://github.com/ahmedali8/avalancheteam1-builders-brunch-workshops/tree/main/packages/sealed-bid-auctions/part2-permissioned-l1
